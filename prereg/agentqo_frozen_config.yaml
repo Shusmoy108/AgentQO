@@ -1,0 +1,18 @@
+# AgentQO as used in the ICML 2027 baseline comparison. Frozen before any method ran on the replay tables.
+# No AgentQO change after the tag prereg-baselines-v1. Code: agentqo/baselines/agentqo_method.py (same commit).
+base_commit: b155c4c40f0de274ac34c524cc27fb2461005b8a   # branch baselines-icml: the code and recorded results this comparison uses
+uv: n+1                                     # all_small plus each agent upgraded alone (3 tiers: each agent at each upper tier)
+pairs_top_m: 3                              # measure every pair of the 3 single upgrades with the largest UV
+surrogate: pairwise_corrected_m3            # additive UV and cost, plus the measured pair residuals; no label data
+nsga2: {pop: 40, generations: 50, crossover: 0.9, mutation: 1/n}     # agentqo.search.methods.HP
+setup_share: 0.5                            # singles + pairs may use at most 50% of the budget (registered constant)
+setup_problems: same random subset of eval problems for every single and pair (paired), redrawn per seed
+# verification: the other half. Candidates in surrogate-front order (agentqo.search.methods.pick).
+min_candidates: 4                           # if fewer than 4 full checks fit, 4 candidates get an equal share of problems
+rounds_first: 25                            # successive-halving schedule: 25, 75, 225, ... problems, up to the cap
+rounds_factor: 3
+tau: 0.0134                                 # good enough: 1.34 accuracy points (95% upper bound of the paired gain)
+split_confirmation: choose on a random half of the eval problems (plans within tau of the best), confirm on the other half
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]   # numpy default_rng(seed)
+budgets: [0.01, 0.05, 0.10, 0.30]           # of exhaustive plan x problem evaluations
+natural_cost: singles and pairs on every eval problem, and as much again for checking   # secondary, exploratory row
