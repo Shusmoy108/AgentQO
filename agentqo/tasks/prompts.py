@@ -84,6 +84,87 @@ Solution:
 Restate only the final answer. End with "#### <number>"."""
 
 
+# HotpotQA chain. {problem} holds the question and its paragraphs.
+HOTPOT_PLANNER = """You are planning how to answer a multi-hop question from the paragraphs below. Do not answer it.
+{problem}
+Write a numbered plan of at most 2 hops: what to find first, then what to find next.
+Start your answer with "PLAN:"."""
+
+HOTPOT_HOP = """Answer one hop of a multi-hop question using only the paragraphs.
+{problem}
+Plan:
+{plan}
+Findings so far:
+{prior}
+Carry out hop {i} only. Quote the fact you used in one sentence.
+End with "FINDING: <short phrase>"."""
+
+HOTPOT_AGGREGATOR = """Answer a multi-hop question from the findings.
+{problem}
+Findings:
+{findings}
+Question: {question}
+Answer this question in as few words as possible, using the findings. A question that asks
+who, what, which, where, when or how many is answered by a name, title, place, date, number or
+short phrase: copy it from the findings. Only a question asking whether something is true is
+answered by yes or no.
+End with: Final answer: <short answer>"""
+
+HOTPOT_VERIFIER = """Check another agent's answer to a multi-hop question.
+{problem}
+Proposed answer:
+{proposed}
+Question: {question}
+Does the proposed answer answer this question, and do the paragraphs support it? Write KEEP if
+so. Write CHANGE only if a paragraph states something that contradicts it, and quote that
+sentence. After KEEP, repeat the proposed short answer exactly. After CHANGE, give the
+corrected answer as the shortest span that answers the question (a name, title, place, date,
+number or short phrase; yes or no only if the question asks whether something is true).
+End with: Final answer: <short answer>"""
+
+
+# A14: Granite writes the final answer as a sentence; AGENTQO_HOTPOT_SPAN=1 (set by run_phase.sh
+# for the Granite HotpotQA settings only) adds this line to the aggregator and verifier prompts.
+HOTPOT_SPAN_LINE = "The final answer is the span alone, not a sentence."
+_FINAL = "End with: Final answer: <short answer>"
+
+
+def _hotpot_prompt(node: "NodeSpec", results: Dict[str, "NodeResult"], workflow: "Workflow", problem: str) -> str:
+    text = _hotpot_prompt_base(node, results, workflow, problem)
+    if os.environ.get("AGENTQO_HOTPOT_SPAN") == "1" and node.role in (NodeRole.AGGREGATOR, NodeRole.VERIFIER):
+        text = text.replace(_FINAL, f"{HOTPOT_SPAN_LINE}\n{_FINAL}")
+    return text
+
+
+def _hotpot_prompt_base(node: "NodeSpec", results: Dict[str, "NodeResult"], workflow: "Workflow", problem: str) -> str:
+    role, plan = node.role, _text(results, _planner_id(workflow) or "")
+    question = problem.split("\n", 1)[0].removeprefix("Question: ")
+    if workflow.name == "hotpot_chain_isolated" and role in (NodeRole.AGGREGATOR, NodeRole.VERIFIER):
+        return _hotpot_isolated_prompt(node, results, workflow, question)
+    if role == NodeRole.PLANNER:
+        return HOTPOT_PLANNER.format(problem=problem)
+    if role == NodeRole.RESEARCHER:
+        return HOTPOT_HOP.format(problem=problem, plan=plan, i=node.node_id.split("_")[1],
+                                 prior=_results_block(results, _chain(workflow, node.node_id)))
+    if role == NodeRole.AGGREGATOR:
+        return HOTPOT_AGGREGATOR.format(problem=problem, question=question, findings=_results_block(results, _chain(workflow, node.node_id)))
+    if role == NodeRole.VERIFIER:
+        return HOTPOT_VERIFIER.format(problem=problem, question=question, proposed=_results_block(results, list(node.inputs)))
+    raise ValueError(f"no HotpotQA template for role {role}")
+
+
+def _hotpot_isolated_prompt(node, results, workflow, question: str) -> str:
+    """A13: the same aggregator/verifier prompts with the paragraphs removed. The verifier
+    checks against the hop outputs instead, so its wording says findings, not paragraphs."""
+    findings = _results_block(results, _chain(workflow, node.node_id))
+    if node.role == NodeRole.AGGREGATOR:
+        return HOTPOT_AGGREGATOR.format(problem=f"Question: {question}", question=question, findings=findings)
+    verifier = (HOTPOT_VERIFIER.replace("do the paragraphs support it", "do the findings support it")
+                .replace("only if a paragraph states", "only if a finding states"))
+    return verifier.format(problem=f"Question: {question}\nFindings:\n{findings}", question=question,
+                           proposed=_results_block(results, list(node.inputs)))
+
+
 def _text(results: Dict[str, "NodeResult"], nid: str) -> str:
     return _output_as_text(results[nid].output) if nid in results else "(not available)"
 
@@ -113,6 +194,8 @@ def build_prompt(node: "NodeSpec", inputs: Dict[str, "NodeResult"], task_context
     workflow: "Workflow" = task_context["workflow"]
     results = {**task_context.get("results", {}), **inputs}
     problem = _problem(task_context)
+    if (getattr(task_context.get("task"), "metadata", None) or {}).get("dataset") == "hotpotqa":
+        return _hotpot_prompt(node, results, workflow, problem)
     role = node.role
     plan_id = _planner_id(workflow)
     plan = _text(results, plan_id) if plan_id else "(no plan)"
