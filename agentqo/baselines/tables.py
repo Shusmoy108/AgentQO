@@ -252,13 +252,17 @@ def cost_check(setting: str, df: pd.DataFrame) -> dict:
             "within_1pct": bool(rel.max() <= 0.01)}
 
 
-def main() -> None:
+def prices() -> dict:
     from agentqo.metrics.cost_model import load_prices
-    prices = load_prices(ROOT / "configs" / "v2_prices.yaml")
+    return load_prices(ROOT / "configs" / "v2_prices.yaml")
+
+
+def main() -> None:
+    prices_ = prices()
     TABLES.mkdir(parents=True, exist_ok=True)
     checks = []
     for s in SETTINGS:
-        df = build_setting(s, prices)
+        df = build_setting(s, prices_)
         df.to_parquet(TABLES / f"{s}.parquet", index=False)
         checks.append(cost_check(s, df))
         print(checks[-1], len(df), flush=True)
@@ -266,6 +270,45 @@ def main() -> None:
         d.to_parquet(TABLES / f"{s}_latency.parquet", index=False)
     profile_rows().to_parquet(TABLES / "isolated_profiles.parquet", index=False)
     pd.DataFrame(checks).to_csv(TABLES / "cost_check.csv", index=False)
+    for s in SETTINGS:                     # the baselines' input format (not committed: rebuilt from the tables)
+        export_matrices(load(s), ROOT / "third_party" / ".work" / "matrices" / s, prices_)
+
+
+def arm_names(t: Table) -> List[str]:
+    """'planner=small + hop_1=large + ...': agentopt's two-role naming, extended to n roles."""
+    return [" + ".join(f"{a}={t.tiers[k]}" for a, k in zip(t.agents, g)) for g in t.genomes]
+
+
+def agent_costs(t: Table, prices: dict) -> np.ndarray:
+    """(P, Q, n) USD per plan, eval problem and agent, priced like _split; sums to t.cost."""
+    calls = _calls(V2 / SETTINGS[t.name][0])
+    calls["task_id"] = calls.task_id.astype(str)
+    rate = prices["api_usd_per_million"]
+    calls["usd"] = (calls.prompt_tokens * calls.fidelity.map(lambda k: rate[k]["input"])
+                    + calls.completion_tokens * calls.fidelity.map(lambda k: rate[k]["output"])) / 1e6
+    g = calls.groupby(["plan", "task_id", "node_id"]).usd.sum()
+    full = pd.MultiIndex.from_product([t.plans, t.tasks, t.agents])
+    out = g.reindex(full, fill_value=0.0).to_numpy().reshape(t.P, t.Q, t.n)
+    assert np.allclose(out.sum(2), t.cost, rtol=1e-9, atol=1e-12), t.name
+    return out
+
+
+def export_matrices(t: Table, out: Path, prices: Optional[dict] = None) -> Path:
+    """The table in the SCOPE / agentopt complete-matrix format: rows = plans, columns = question_<i> (i = eval problem
+    index). Floats are written with Python's round-trip repr, so a reader gets the table's values exactly."""
+    import json
+    out.mkdir(parents=True, exist_ok=True)
+    idx = pd.Index(arm_names(t), name="model_name")
+    cols = [f"question_{i}" for i in range(t.Q)]
+    for name, m in (("accuracy_matrix.csv", t.correct), ("cost_matrix_usd.csv", t.cost),
+                    ("latency_matrix_seconds.csv", t.latency)):
+        pd.DataFrame(m, index=idx, columns=cols).to_csv(out / name)
+    if prices is not None:                              # per-agent USD, for optimizers that price agents separately
+        np.save(out / "agent_cost_usd.npy", agent_costs(t, prices))
+    (out / "metadata.json").write_text(json.dumps({
+        "setting": t.name, "plans": dict(zip(idx, t.plans)), "tasks": t.tasks, "agents": t.agents, "tiers": t.tiers, "orientation": "rows=plans; columns=eval problems",
+        "latency_definition": "critical path of recorded per-call latency (batch quality runs), seconds"}, indent=1))
+    return out
 
 
 if __name__ == "__main__":

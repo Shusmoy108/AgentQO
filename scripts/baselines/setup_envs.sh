@@ -13,7 +13,7 @@ mk() {  # name, then pip args
 }
 common="pyyaml pyarrow scipy"
 mk main     numpy pandas pyarrow scipy matplotlib pyyaml pytest -r requirements.txt
-mk scope    -r third_party/SCOPE/requirements.txt $common
+mk scope    -r third_party/SCOPE/requirements.txt "GPy==1.13.2" "safeopt==0.16" $common   # the two lines their requirements say to uncomment for SafeOptimizer
 mk agentopt -e 'third_party/agentopt[dev,bayesian]' $common
 mk llmselector -e third_party/LLMSELECTOR/llmselector google-genai $common
 mk malbo    -r third_party/MALBO/requirements.txt "botorch==0.15.1" $common
