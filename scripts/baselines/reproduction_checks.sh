@@ -13,9 +13,11 @@ R=$PWD/third_party/.repro; V=$PWD/third_party/.venvs; mkdir -p "$R"
    --seed 42 43 44 --budget-fraction 0.10 --outdir "$R/ccg/ca_mathqa" && "$V/agentopt/bin/python" -m experiments.combined_objective.run_cost_aware_pareto \
    --benchmark mathqa --seed 42 --methods copsi cohv_ucb --budget-fraction 0.10 --outdir "$R/ccg/ca_mathqa_again") > "$R/ccg/ca.log" 2>&1
 
-# SCOPE: text-to-sql RQ1 from the OSF data (extracted in third_party/SCOPE_osf/x), seed 42, against their snapshots
+# SCOPE: text-to-sql RQ1 from the OSF data (extracted in third_party/SCOPE_osf/x), seed 42, against their snapshots.
+# Single-threaded, like the batch (run_baselines.py), so the check covers the numerics that produce our numbers.
 for o in RandomSearcher SCOPEOptimizer; do
-  (cd third_party/SCOPE_osf/x && PYTHONPATH=../../SCOPE "$V/scope/bin/python" ../../../scripts/baselines/scope_repro.py $o 42) > "$R/scope_$o.42.txt" 2>&1
+  (cd third_party/SCOPE_osf/x && PYTHONPATH=../../SCOPE OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+     VECLIB_MAXIMUM_THREADS=1 "$V/scope/bin/python" ../../../scripts/baselines/scope_repro.py $o 42) > "$R/scope_$o.42.txt" 2>&1
 done
 
 # LLMSelector: README quickstart on a copy of the released cache

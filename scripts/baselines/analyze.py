@@ -27,6 +27,9 @@ PARTS = ROOT / "third_party" / ".work" / "raw_parts"
 TAU = CONFIG["tau"]
 BUDGETS = [0.01, 0.05, 0.10, 0.30]
 N_SEEDS = 20                                  # registered seeds 0-19
+_DET = B / "configs" / "deterministic.txt"    # methods identical on seeds 0 and 1 (run with seed 0 only; fairness log)
+DETERMINISTIC = {x.split("#")[0].strip() for x in _DET.read_text().splitlines()} - {""} if _DET.exists() else set()
+CELL_CUTOFF = 0.90                            # flag a run that used < 90% of its allowed cells (fairness log)
 NATURAL_STOP = ("scope:", "llmselector:")          # registered: reported at their natural stop in HB3
 
 LABEL = {
@@ -87,10 +90,32 @@ def score(d: pd.DataFrame, tabs: dict) -> pd.DataFrame:
         t = tabs[r.setting]
         rows = [t.plans.index(p) for p in r.plans.split(";")] if r.plans else []
         gd, igd = M.gd_igd(t, rows)
-        out.append({"hv_ratio": M.hv_ratio(t, rows) if rows else 0.0,
+        try:                                            # allowed cells E at a numeric budget; none for "natural" / "any"
+            E = int(np.floor(float(r.budget) * t.P * t.Q + 1e-9))
+        except ValueError:
+            E = 0
+        out.append({"allowed_cells": E or np.nan, "cells_used_frac": r.evaluations / E if E else np.nan,
+                    "under_cutoff": float(r.evaluations < CELL_CUTOFF * E) if E else np.nan,
+                    "hv_ratio": M.hv_ratio(t, rows) if rows else 0.0,
                     "hv_ratio_repo": M.hv_ratio(t, rows, ref=1.0) if rows else 0.0,
                     "gd": gd, "igd": igd, "n_plans": len(set(rows)), "eval_frac": r.evaluations / (t.P * t.Q)})
     return pd.concat([d.reset_index(drop=True), pd.DataFrame(out)], axis=1)
+
+
+def pooled_two_ways(s: pd.DataFrame) -> pd.DataFrame:
+    """Pooled HV ratio per (method, eps, budget), two ways: hv_primary = mean over settings of each setting's mean over
+    the seeds it has; hv_secondary = the same over the settings with all 20 seeds only (deterministic methods and
+    seedless references count as complete). fewer_seeds lists the settings left out of the secondary."""
+    per = s.groupby(["method", "eps", "budget", "setting"]).agg(
+        hv=("hv_ratio", "mean"), n=("seed", "nunique"), seedless=("seed", lambda x: (x == "").all())).reset_index()
+    per["full"] = (per.n >= N_SEEDS) | per.method.map(is_det) | per.seedless
+    rows = []
+    for (m, e, b), g in per.groupby(["method", "eps", "budget"]):
+        f = g[g.full]
+        rows.append({"method": m, "eps": e, "budget": b, "hv_primary": g.hv.mean(), "settings_primary": len(g),
+                     "hv_secondary": f.hv.mean() if len(f) else np.nan, "settings_secondary": len(f),
+                     "fewer_seeds": "; ".join(f"{r.setting} ({r.n})" for r in g[~g.full].itertuples())})
+    return pd.DataFrame(rows)
 
 
 def is_baseline(m: str) -> bool:
@@ -114,25 +139,48 @@ def hb1(s: pd.DataFrame) -> tuple:
                          "best_hv": best, "gap": ours - best, "within_0.02": ours >= best - 0.02,
                          "best_published": "none" if pub.isna().all() else label(pub.idxmax()[0]) + (f" eps={pub.idxmax()[1]}" if pub.idxmax()[1] else ""),
                          "best_published_hv": pub.max(), "within_0.02_published": ours >= pub.max() - 0.02})
-            diffs.setdefault(b, []).append(paired(g, bm, be, "hv_ratio"))
+            diffs.setdefault(b, {})[st] = p = paired(g, bm, be, "hv_ratio")
+            rows[-1]["best_baseline_seeds"] = p["seeds"]
     return pd.DataFrame(rows), diffs
 
 
-def paired(g: pd.DataFrame, m: str, e: str, col: str) -> np.ndarray:
-    """AgentQO minus method m, seed by seed; a method without seeds (deterministic) is compared with every seed."""
+def is_det(m: str) -> bool:
+    """Deterministic by the seed-0 vs seed-1 check (configs/deterministic.txt): run with seed 0 only, compared with every seed."""
+    return m.replace("[ref_free]", "") in DETERMINISTIC
+
+
+def paired(g: pd.DataFrame, m: str, e: str, col: str):
+    """One setting, AgentQO against method m (eps e). None if m has no run there. Otherwise: mean_diff = AgentQO mean minus
+    m's mean over the seeds each has (PRIMARY); full = seed-by-seed differences over the 20 registered seeds, or None if
+    m has fewer (SECONDARY); seeds = m's seed count. A method without seeds (references) or deterministic by the seed
+    check is compared with every AgentQO seed."""
     a = g[g.method == "agentqo"].groupby("seed")[col].mean()
     o = g[(g.method == m) & (g.eps == e)].groupby("seed")[col].mean()
-    if list(o.index) == [""]:
-        return (a - o.iloc[0]).to_numpy()
+    if o.empty:
+        return None
+    if list(o.index) == [""] or is_det(m):
+        return {"mean_diff": a.mean() - o.mean(), "full": (a - o.mean()).to_numpy(), "seeds": "deterministic"}
     c = a.index.intersection(o.index)
-    return (a[c] - o[c]).to_numpy()
+    return {"mean_diff": a.mean() - o.mean(), "full": (a[c] - o[c]).to_numpy() if len(c) == N_SEEDS else None,
+            "seeds": len(o)}
 
 
-def ci_of(arrays) -> tuple:
-    """Bootstrap CI over settings x the 20 registered seeds. A setting where the compared method has fewer than 20 paired
-    seeds (no run, or seed 0 hit the 1-hour cap: see the fairness log) is left out, never cut to a common length."""
-    arrays = [a for a in arrays if len(a) == N_SEEDS]
-    return M.bootstrap(np.array(arrays)) if arrays else (float("nan"), float("nan"))
+def compare(pairs: dict) -> dict:
+    """pairs: setting -> paired(...). Both analyses use the same settings for both methods:
+    PRIMARY: every setting where both ran, each as its per-setting mean difference (a capped setting counts with the
+    seeds it has), bootstrap over settings. SECONDARY: only the settings where both have all 20 seeds, seed-paired,
+    bootstrap over settings x seeds. Settings with fewer seeds and settings with no run are listed, never dropped
+    silently."""
+    nan = (float("nan"), float("nan"))
+    ran = {s: p for s, p in pairs.items() if p is not None}
+    prim = np.array([[p["mean_diff"]] for p in ran.values()])
+    full = [p["full"] for p in ran.values() if p["full"] is not None]
+    return {"primary_mean": float(prim.mean()) if len(prim) else float("nan"), "primary_n": len(prim),
+            "primary_ci": [float(v) for v in M.bootstrap(prim)] if len(prim) else nan,
+            "secondary_mean": float(np.mean(full)) if full else float("nan"), "secondary_n": len(full),
+            "secondary_ci": [float(v) for v in M.bootstrap(np.array(full))] if full else nan,
+            "fewer_seeds": sorted(f"{s} (n={p['seeds']})" for s, p in ran.items() if p["full"] is None),
+            "no_run": sorted(s for s, p in pairs.items() if p is None)}
 
 
 # ------------------------------------------------------------------------------------------------ HB2
@@ -307,7 +355,9 @@ def main():
             .groupby(["label", "method", "eps", "budget"])
             .agg(settings=("setting", "nunique"), runs=("hv_ratio", "size"), hv_ratio=("hv_ratio", "mean"),
                  hv_ratio_repo=("hv_ratio_repo", "mean"), gd=("gd", "mean"), igd=("igd", "mean"),
-                 eval_frac=("eval_frac", "mean")).reset_index())
+                 eval_frac=("eval_frac", "mean"), cells_used_frac=("cells_used_frac", "mean"),
+                 under_cutoff=("under_cutoff", "mean")).reset_index())
+    summ = summ.merge(pooled_two_ways(s), on=["method", "eps", "budget"], how="left")
     summ.to_csv(B / "metrics" / "pooled_by_method_budget.csv", index=False)
     per = s.groupby(["setting", "method", "eps", "budget"]).agg(
         seeds=("hv_ratio", "size"), hv_ratio=("hv_ratio", "mean"), hv_sd=("hv_ratio", "std"), igd=("igd", "mean"),
@@ -316,7 +366,7 @@ def main():
 
     h1, diffs = hb1(s)
     h1.to_csv(B / "hb" / "hb1.csv", index=False)
-    h1ci = {b: ci_of(v) for b, v in diffs.items()}
+    h1ci = {b: compare(v) for b, v in diffs.items()}
     g2, det = hb2(tabs)
     g2.to_csv(B / "hb" / "hb2_groups.csv", index=False)
     own = hb2_own(d, tabs)

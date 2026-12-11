@@ -37,30 +37,46 @@ SCOPE = ["SCOPEOptimizer", "BayesianOptimizer", "ConfigOptimizer", "SafeOptimize
 EPS = ["0.01", "0.02", "0.05"]
 
 
-def jobs(families):
-    """(family, method, setting, key, argv): every seed-0 job first (so a capped seed 0 can stop its other seeds), then
-    seeds 1-19; settings smallest first."""
-    order = sorted(SETTINGS, key=lambda s: os.path.getsize(MAT / s / "accuracy_matrix.csv"))
-    for seed in SEEDS:
-        for s in order:
+# Core baselines run first (all their seeds), then the remaining agentopt and SCOPE-repo optimizers (fairness log).
+CORE = {"agentopt:cc_gittins", "agentopt:cc_gittins_3d", "scope:SCOPEOptimizer", "llmselector:official_no_diagnoser",
+        "malbo:botorch_qlogehvi", "agentopt:random_configurations", "agentopt:random_questions",
+        "agentopt:random_configurations_3d", "agentopt:random_questions_3d"}
+DET_FILE = RAW.parent / "configs" / "deterministic.txt"   # identical on seeds 0 and 1: seed 0 only (fairness log)
+
+
+def deterministic() -> set:
+    return {x.split("#")[0].strip() for x in DET_FILE.read_text().splitlines()} - {""} if DET_FILE.exists() else set()
+
+
+def jobs(families, n_seeds=len(SEEDS), settings=None):
+    """(family, method, setting, key, argv), in run order: core baselines before the rest; within each, every seed-0 job
+    first (so a capped seed 0 can stop its other seeds), then seeds 1-19; settings smallest first. Deterministic methods
+    get seed 0 only. n_seeds and settings restrict the batch (the seed check runs seeds 0-1 on the finished settings)."""
+    order = sorted(settings or SETTINGS, key=lambda s: os.path.getsize(MAT / s / "accuracy_matrix.csv"))
+    det, out = deterministic(), []
+    for seed in SEEDS[:n_seeds]:
+        for i, s in enumerate(order):
             d = str(MAT / s)
-            if "llmselector" in families and seed == 0:
-                yield "llmselector", "official_no_diagnoser", s, "all", [V / "llmselector/bin/python", "-m", "agentqo.baselines.adapters.llmselector", d, *map(str, SEEDS)]
+            js = []
+            if "llmselector" in families and seed == 0:   # one job runs all 20 seeds
+                js.append(("llmselector", "official_no_diagnoser", s, "all", [V / "llmselector/bin/python", "-m", "agentqo.baselines.adapters.llmselector", d, *map(str, SEEDS)]))
             if "agentopt" in families:
-                for m in AGENTOPT:
-                    yield "agentopt", m, s, f"s{seed}", [V / "agentopt/bin/python", "-m", "agentqo.baselines.adapters.agentopt", d, m, str(seed)]
+                js += [("agentopt", m, s, f"s{seed}", [V / "agentopt/bin/python", "-m", "agentqo.baselines.adapters.agentopt", d, m, str(seed)]) for m in AGENTOPT]
             if "malbo" in families:
-                yield "malbo", "botorch_qlogehvi", s, f"s{seed}", [V / "malbo/bin/python", "-m", "agentqo.baselines.adapters.malbo", d, str(seed)]
+                js.append(("malbo", "botorch_qlogehvi", s, f"s{seed}", [V / "malbo/bin/python", "-m", "agentqo.baselines.adapters.malbo", d, str(seed)]))
             if "scope" in families:
-                for m in SCOPE:
-                    for e in EPS:
-                        yield "scope", m, s, f"s{seed}_e{e}", [V / "scope/bin/python", "-m", "agentqo.baselines.adapters.scope", d, m, str(seed), "--eps", e]
+                js += [("scope", m, s, f"s{seed}_e{e}", [V / "scope/bin/python", "-m", "agentqo.baselines.adapters.scope", d, m, str(seed), "--eps", e])
+                       for m in SCOPE for e in EPS]
+            out += [((f"{j[0]}:{j[1]}" not in CORE, seed, i), j) for j in js if seed == 0 or f"{j[0]}:{j[1]}" not in det]
+    return [j for _, j in sorted(out, key=lambda t: t[0])]   # stable: the method order within a setting is kept
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--families", nargs="+", default=["llmselector", "agentopt", "malbo", "scope"])
     ap.add_argument("--jobs", type=int, default=10)
+    ap.add_argument("--seeds", type=int, default=len(SEEDS), help="run seeds 0..N-1 only (default all 20)")
+    ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     a = ap.parse_args()
     env = dict(os.environ, PYTHONPATH=str(ROOT), OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1", PYTHONHASHSEED="0")
@@ -107,7 +123,7 @@ def main():
             print(fam, m, s, key, status, round(time.time() - t0, 1), flush=True)
 
     with ThreadPoolExecutor(a.jobs) as ex:
-        list(ex.map(one, jobs(a.families)))
+        list(ex.map(one, jobs(a.families, a.seeds, a.settings)))
 
 
 if __name__ == "__main__":

@@ -62,6 +62,21 @@ def figures(s, h1, g2, h3, con, label):
     fig.savefig(f / "hv_vs_budget_pooled.png", dpi=160)
     plt.close(fig)
 
+    fig, ax = plt.subplots(figsize=(12, 5.5))
+    for i, m in enumerate(MAIN):
+        y = x[x.method == m].groupby("b")[["eval_frac", "hv_ratio"]].mean()
+        if len(y):
+            ax.plot(y.eval_frac * 100, y.hv_ratio, label=label(m), **style(i))
+    ax.set_xscale("log")
+    ax.set_xticks([1, 5, 10, 30], ["1%", "5%", "10%", "30%"])
+    ax.set_xlabel("cells actually used (% of exhaustive plan x problem evaluations; mean per nominal budget)")
+    ax.set_ylabel("hypervolume ratio (mean over settings and seeds)")
+    ax.set_title("Accuracy-cost search against the evaluations each method actually used")
+    ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5))
+    fig.tight_layout()
+    fig.savefig(f / "hv_vs_cells_used_pooled.png", dpi=160)
+    plt.close(fig)
+
     sets = list(T.SETTINGS)
     fig, axs = plt.subplots(5, 4, figsize=(16, 18), sharex=True)
     for ax, st in zip(axs.flat, sets):
@@ -137,17 +152,26 @@ def ci_txt(ci, scale=1.0, fmt="{:+.4f}"):
 
 
 def hb3_ci(h3, m, e, settings):
-    from analyze import paired
-    rows = []
-    for st in settings:
-        g = h3[h3.setting == st].groupby(["method", "eps", "seed"]).regret.mean().reset_index()
-        rows.append(paired(g, m, e, "regret"))
-    from analyze import ci_of
-    return ci_of(rows)
+    from analyze import compare, paired
+    return compare({st: paired(h3[h3.setting == st].groupby(["method", "eps", "seed"]).regret.mean().reset_index(), m, e, "regret")
+                    for st in settings})
+
+
+def ci2_txt(c, scale=1.0, fmt="{:+.4f}"):
+    """The two pooled analyses of analyze.compare, with the settings each leaves out marked."""
+    t = (f"primary (all {c['primary_n']} settings, per-setting means, bootstrap over settings) "
+         f"{fmt.format(c['primary_mean'] * scale)}, 95% CI {ci_txt(c['primary_ci'], scale, fmt)}; secondary (the "
+         f"{c['secondary_n']} settings with all 20 seeds, seed-paired) {fmt.format(c['secondary_mean'] * scale)}, 95% CI "
+         f"{ci_txt(c['secondary_ci'], scale, fmt)}")
+    if c["fewer_seeds"]:
+        t += "; fewer than 20 seeds (in the primary only): " + ", ".join(c["fewer_seeds"])
+    if c["no_run"]:
+        t += "; no run of the compared method (in neither): " + ", ".join(c["no_run"])
+    return t
 
 
 def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
-    from analyze import label  # noqa: E402
+    from analyze import CELL_CUTOFF, DETERMINISTIC, is_det, label  # noqa: E402
     V, L, X = [], [], []        # verdicts, losses or ties, exploratory
     # ---------------------------------------------------------------- HB1
     ok = {}
@@ -159,7 +183,7 @@ def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
             ok[(name, b)] = share >= 0.7
             lines.append(f"budget {int(round(b * 100))}%: within 0.02 of the best baseline in {sub['within_0.02'].sum()}/{len(sub)} "
                          f"settings ({pct(share)}), mean gap to the best baseline {sub.gap.mean():+.4f}"
-                         + (f", 95% CI of the paired difference {ci_txt(h1ci[b])}" if name.startswith("pooled") else "")
+                         + (f"; AgentQO minus the best baseline per setting: {ci2_txt(h1ci[b])}" if name.startswith("pooled") else "")
                          + f"; against published methods only (references excluded) {sub['within_0.02_published'].sum()}/{len(sub)}")
         verdict = "PASS" if ok[(name, 0.05)] and ok[(name, 0.10)] else "FAIL"
         V.append(f"- **HB1, {name}: {verdict}** (rule: at least 70% of settings at both 5% and 10%).\n" +
@@ -192,7 +216,7 @@ def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
         v3 = "PASS" if (ours < others.regret).all() else "FAIL"
         V.append(f"- **HB3, {name}: {v3}** (rule: lower mean regret than every baseline). AgentQO {ours * 100:.2f} points; "
                  f"best baseline {label(best.method)}{' eps=' + best.eps if best.eps else ''} {best.regret * 100:.2f}; "
-                 f"AgentQO minus that baseline {(ours - best.regret) * 100:+.2f}, 95% CI {ci_txt(ci, 100, '{:+.2f}')}; "
+                 f"AgentQO minus that baseline: {ci2_txt(ci, 100, '{:+.2f}')}; "
                  f"{(others.regret <= ours).sum()} of {len(others)} baselines at or below AgentQO.\n")
         for o in others[others.regret <= ours].itertuples():
             L.append(f"HB3 {name}: {label(o.method)}{' eps=' + o.eps if o.eps else ''} regret {o.regret * 100:.2f} "
@@ -221,12 +245,26 @@ def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
     # ---------------------------------------------------------------- tables
     z = summ.copy()
     z["method"] = z.label + z.eps.map(lambda e: f" eps={e}" if e else "")
-    piv = z.pivot_table(index="method", columns="budget", values="hv_ratio")
+    few = z.groupby("method").fewer_seeds.agg(lambda v: "; ".join(sorted({x for f in v.dropna() for x in f.split("; ") if x})))
+    piv = z.pivot_table(index="method", columns="budget", values="hv_primary")
     ev = z.pivot_table(index="method", columns="budget", values="eval_frac")
     piv.columns = [f"HV {c}" for c in piv.columns]
     ev.columns = [f"evals/exhaustive {c}" for c in ev.columns]
-    X.append("### Accuracy-cost search, pooled over settings (mean HV ratio; registered reference 1.1 x costliest plan)\n\n"
-             + md(pd.concat([piv, ev], axis=1).reset_index()) + "\n")
+    X.append("### Accuracy-cost search, pooled over settings, PRIMARY (mean over settings of each setting's mean over the seeds "
+             "it has; registered HV reference 1.1 x costliest plan). 'fewer than 20 seeds' marks the settings that count "
+             "with fewer seeds\n\n" + md(pd.concat([piv, ev, few.rename("fewer than 20 seeds")], axis=1).reset_index()) + "\n")
+    sec = z.pivot_table(index="method", columns="budget", values="hv_secondary")
+    sec.columns = [f"HV {c}" for c in sec.columns]
+    ns = z.pivot_table(index="method", columns="budget", values="settings_secondary")
+    ns.columns = [f"settings {c}" for c in ns.columns]
+    X.append("### Same, SECONDARY: only the settings where the method has all 20 seeds (deterministic methods and "
+             "references count as complete); the settings marked in the primary table are left out here\n\n"
+             + md(pd.concat([sec, ns.astype("Int64"), few.rename("left out (fewer than 20 seeds)")], axis=1).reset_index()) + "\n")
+    cut = z[z.under_cutoff > 0][["method", "budget", "under_cutoff", "cells_used_frac"]]
+    X.append(f"### Runs that used less than {CELL_CUTOFF:.0%} of their allowed cells (cutoff fixed after the seed-0 pass, "
+             "before seeds 1-19; fairness log)\n\nunder_cutoff = share of the method's runs at that budget below the cutoff; "
+             "cells_used_frac = mean cells used / allowed cells. Figure: hv_vs_cells_used_pooled.png.\n\n"
+             + (md(cut.sort_values(["method", "budget"])) if len(cut) else "None.\n") + "\n")
     rp = z.pivot_table(index="method", columns="budget", values="hv_ratio_repo")
     rp.columns = [f"HV(1.0) {c}" for c in rp.columns]
     X.append("### Same, with the repo's earlier reference (1.0 x costliest plan)\n\n" + md(rp.reset_index()) + "\n")
@@ -276,12 +314,16 @@ def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
             bad.groupby(["family", "method", "setting", "status"]).size().rename("jobs").reset_index()) + "\n"
     else:
         dn += "Every scheduled baseline job finished (results/v2/B/raw/_jobs.csv).\n"
-    sd = s[(s.seed != "") & (s.budget != "natural")].groupby(["method", "eps", "setting"]).seed.nunique()
+    sd = s[(s.seed != "") & (s.budget != "natural") & ~s.method.map(is_det)].groupby(["method", "eps", "setting"]).seed.nunique()
     few = sd[sd < 20].rename("seeds").reset_index()
+    if DETERMINISTIC:
+        dn += ("\nDeterministic (identical results on seeds 0 and 1 on every setting checked; run with seed 0 only, which is "
+               "compared with every AgentQO seed; fairness log): " + ", ".join(sorted(map(label, DETERMINISTIC))) + ".\n")
     if len(few):
         few["method"] = [label(m) + (f" eps={e}" if e else "") for m, e in zip(few.method, few.eps)]
         dn += ("\nFewer than the 20 registered seeds (seed 0 hit the 1-hour cap, or jobs did not run; see the fairness log). "
-               "Their means are over the seeds shown, and these settings are left out of every 95% CI:\n\n"
+               "Their means are over the seeds shown; they count in the PRIMARY pooled results and CIs (one per-setting mean each) "
+               "and are left out of the SECONDARY ones (20 seeds only):\n\n"
                + md(few.drop(columns="eps")) + "\n")
     out = ["# Baseline comparison: AgentQO against 2025-2026 methods (offline replay)\n\n",
            "Registered rules: prereg/baselines_hypotheses.md (tag prereg-baselines-v1). Every number here is regenerated by "
