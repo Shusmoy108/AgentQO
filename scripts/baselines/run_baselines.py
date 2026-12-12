@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import shlex
 import subprocess
 import sys
 import threading
@@ -79,6 +80,8 @@ def main():
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
     a = ap.parse_args()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), f"commit={head}", shlex.join([sys.executable] + sys.argv), flush=True)
     env = dict(os.environ, PYTHONPATH=str(ROOT), OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1", PYTHONHASHSEED="0")
     log_path = RAW / "_jobs.csv"

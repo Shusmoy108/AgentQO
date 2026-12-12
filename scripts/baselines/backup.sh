@@ -1,0 +1,14 @@
+#!/bin/bash
+# Checksummed backup of the baseline work to the SSK drive (same contents as the manual backups).
+set -euo pipefail
+cd /Users/shusmoychowdhury/AgentQO
+# never write into /Volumes on the boot disk when the drive is not mounted
+mount | grep -q " on /Volumes/Shusmoy " || { echo "$(date +%T) SKIPPED: /Volumes/Shusmoy is not mounted"; exit 1; }
+TS=$(date +%Y%m%dT%H%M%S); B=/Volumes/Shusmoy/AgentQO/baselines_backup_$TS
+mkdir -p "$B/third_party/.work" "$B/results/v2"
+cp -R third_party/.work/raw_parts "$B/third_party/.work/"; cp third_party/.work/run_baselines.log "$B/third_party/.work/"
+cp -R third_party/.repro "$B/third_party/"; cp -R results/v2/B "$B/results/v2/"
+[ -d third_party/.work/quarantine ] && cp -R third_party/.work/quarantine "$B/third_party/.work/"
+# files can change while the batch runs: checksum the copy, then verify the copy against it
+(cd "$B" && find . -type f ! -name '._*' ! -name .DS_Store ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 shasum -a 256 > MANIFEST.sha256 && shasum -a 256 -c MANIFEST.sha256 > /dev/null)
+echo "$(date +%T) VERIFIED $B $(wc -l < "$B/MANIFEST.sha256") files"
