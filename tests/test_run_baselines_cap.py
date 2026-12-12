@@ -97,3 +97,9 @@ def test_secondary_cc_gittins_3d_uses_trace(tmp_path, monkeypatch):
     assert rows["cc_gittins_3d"]["status"] == "time cap"
     assert (tmp_path / "sec/f/cc_gittins_3d/set/s0.csv").read_text().splitlines() == ["h", "t0.01"]
     assert (tmp_path / "sec/f/cc_gittins_3d/set/s0.trace.csv").exists()       # audit copy kept
+
+
+def test_queue_only(tmp_path, monkeypatch):
+    rows = load(tmp_path, monkeypatch, [("ok", OK), ("skipme", OK)], alone="f:skipme:set  # x\n",
+                argv=("--jobs", "2", "--queue-only"))
+    assert set(rows) == {"skipme"} and rows["skipme"]["status"] == "ok"

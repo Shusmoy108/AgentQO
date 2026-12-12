@@ -1,0 +1,34 @@
+#!/bin/bash
+# sync_from_node.sh  Copy finished node outputs to this Mac and verify them (run from the Mac; the node holds no
+# credentials and never pushes). Every 6 hours and at every milestone (fairness log 89). Then backup.sh if the SSK is mounted.
+#  - results: raw_parts/**/*.csv, raw_parts_secondary/**/*.csv, equivalence/node/** (never .part)
+#    copied only where the Mac has no file (skip-existing). A file present on both with different bytes is a CONFLICT:
+#    reported, never overwritten (a method rerun on the node has its Mac files moved to superseded/ first).
+#  - _jobs.csv, _jobs_secondary.csv, _jobs_host.csv: the node's copy replaces the Mac's only if the Mac's is a prefix.
+#  - node logs (run_baselines, governor, equivalence, every job's .log and .killed) -> third_party/.work/node_logs/ (never
+#    next to the Mac's own job logs).
+# Every copied file is checked with shasum -a 256 -c against a manifest made on the node.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
+T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_party/.work/node_logs
+$SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary results/v2/B/equivalence/node \
+    -type f -name "*.csv" 2>/dev/null; ls results/v2/B/raw/_jobs*.csv; } | sort |
+    xargs -d "\n" sha256sum' > "$T/node.sha256"
+conflicts=0; : > "$T/copy.list"
+while read -r h f; do
+  case $f in
+    results/v2/B/raw/_jobs*.csv)
+      if [ -f "$f" ] && ! $SSH "$N" "head -c $(stat -f %z "$f") AgentQO/$f" | cmp -s - "$f"; then
+        echo "CONFLICT (not a prefix): $f"; conflicts=$((conflicts + 1)); else echo "$f" >> "$T/copy.list"; fi;;
+    *)
+      if [ ! -e "$f" ]; then echo "$f" >> "$T/copy.list"
+      elif [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$h" ]; then echo "CONFLICT (differs): $f"; conflicts=$((conflicts + 1)); fi;;
+  esac
+done < "$T/node.sha256"
+rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
+$SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log raw_parts raw_parts_secondary -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
+awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
+if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
+echo "$(date '+%F %T') copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
+[ "$ok" = yes ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh

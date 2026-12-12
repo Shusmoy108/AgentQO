@@ -122,6 +122,8 @@ def main():
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
     ap.add_argument("--alone", action="store_true", help="also run the (method, setting) pairs of _big_machine_queue.txt")
+    ap.add_argument("--queue-only", action="store_true",
+                    help="run only the pairs of _big_machine_queue.txt (implies --alone; keeps node sessions disjoint)")
     ap.add_argument("--secondary", action="store_true", help="also record SECONDARY rows (fairness log 82, 86)")
     a = ap.parse_args()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -141,10 +143,13 @@ def main():
                                      and (r["job"] == "s0" or r["job"].startswith("s0_"))}
     bg = os.environ.get("BATCH_QOS") == "background"   # set when launched under taskpolicy -b (efficiency cores only)
 
-    def alone():   # re-read before every job: the governor adds pairs while the batch runs
-        if a.alone or not ALONE_F.exists():
+    def queued():
+        if not ALONE_F.exists():
             return set()
         return {tuple(x.split("#")[0].strip().split(":")) for x in ALONE_F.read_text().splitlines()} - {("",)}
+
+    def alone():   # re-read before every job: the governor adds pairs while the batch runs
+        return set() if a.alone or a.queue_only else queued()
     running, max_jobs = [0], a.jobs
 
     def mode():
@@ -201,7 +206,7 @@ def main():
         fam, m, s, key, argv = job
         out = PARTS / fam / m / s / f"{key}.csv"
         sec_out = SEC / fam / m / s / f"{key}.csv"
-        if out.exists() or job[:4] in capped_jobs or job[:3] in alone():
+        if out.exists() or job[:4] in capped_jobs or job[:3] in alone() or (a.queue_only and job[:3] not in queued()):
             return
         status, t0, cpu = "ok", time.time(), ""
         primary_skip = (fam, m, s) in capped and not (key == "s0" or key.startswith("s0_"))
