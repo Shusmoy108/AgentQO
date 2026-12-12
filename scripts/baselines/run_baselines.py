@@ -3,14 +3,25 @@
     third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py [--families agentopt scope ...] [--jobs 10]
 
 Resumable: a finished job's CSV is kept. Each process is single-threaded (BLAS/torch threads = 1) and stopped at the
-time cap; the cap and every stopped job are written to results/v2/B/raw/_jobs.csv. If seed 0 of a (method, setting)
-hits the cap, its other seeds are not started (recorded as "skipped after seed 0 hit the cap").
+time cap: 1 hour of CPU time (RLIMIT_CPU, user + system), the same for every method, so background priority or memory
+pressure never makes a job time out (fairness log 73; the wall-clock cap before it is cap_seconds = 3600 in _jobs.csv, the
+CPU cap is "cpu3600"). The cap and every stopped job are written to results/v2/B/raw/_jobs.csv. If seed 0 of a (method,
+setting) hits the cap, its other seeds are not started (recorded as "skipped after seed 0 hit the cap").
+
+Modes (scripts/baselines/mode.sh writes third_party/.work/mode): day = at most 2 jobs at once, night = 6 (never more
+than --jobs), pause and stop = start nothing new. The memory governor (scripts/baselines/governor.sh) holds new starts
+while third_party/.work/governor_hold exists, and before it kills a job it writes the reason to <key>.killed, which
+becomes the job's status. (method, setting) pairs in results/v2/B/raw/_run_alone.txt are left out unless --alone.
+With BATCH_QOS=background (launched under taskpolicy -b) a CPU cap is not final: the pair goes to _run_alone.txt, and the
+run-alone pass (default QoS, night mode, nothing else running) decides it.
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import os
+import resource
+import signal
 import shlex
 import subprocess
 import sys
@@ -29,7 +40,12 @@ MAT = WORK / "matrices"
 PARTS = WORK / "raw_parts"
 RAW = ROOT / "results" / "v2" / "B" / "raw"
 SEEDS = range(20)
-CAP_S = 3600
+CAP_S = 3600                 # CPU seconds (fairness log 73)
+CAP_TAG = f"cpu{CAP_S}"      # cap_seconds column of CPU-capped rows; the older wall-clock rows say 3600
+WALL_BACKSTOP_S = 8 * CAP_S  # only a hung job (no CPU use) reaches it; logged as its own status, never as the time cap
+MODE_F, HOLD_F = WORK / "mode", WORK / "governor_hold"
+LIMIT = {"day": 2, "night": 6}
+ALONE_F = RAW / "_run_alone.txt"   # family:method:setting, one per line; "#" starts a comment
 AGENTOPT = ["cc_gittins", "ege_sh", "ege_sr", "ape_k", "qnehvi", "copsi", "cohv_ucb", "cost_aware_qnehvi",
             "random_configurations", "random_questions", "cc_gittins_3d", "ege_sh_3d", "ege_sr_3d", "ape_k_3d",
             "qnehvi_3d", "random_configurations_3d", "random_questions_3d"]
@@ -79,6 +95,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=len(SEEDS), help="run seeds 0..N-1 only (default all 20)")
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
+    ap.add_argument("--alone", action="store_true", help="also run the (method, setting) pairs of _run_alone.txt")
     a = ap.parse_args()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), f"commit={head}", shlex.join([sys.executable] + sys.argv), flush=True)
@@ -87,9 +104,35 @@ def main():
     log_path = RAW / "_jobs.csv"
     RAW.mkdir(parents=True, exist_ok=True)
     new = not log_path.exists()
-    # Resume: seed-0 caps logged by an earlier (interrupted) batch still stop seeds 1-19, and are not rerun.
+    # Resume: seed-0 CPU caps logged by an earlier (interrupted) batch still stop seeds 1-19, and are not rerun. Wall-clock
+    # caps (before fairness log 73) do not count: those jobs are rerun under the CPU cap.
     capped_jobs = set() if new else {(r["family"], r["method"], r["setting"], r["job"]) for r in csv.DictReader(log_path.open())
-                                     if r["status"] == "time cap" and (r["job"] == "s0" or r["job"].startswith("s0_"))}
+                                     if r["status"] == "time cap" and r["cap_seconds"] == CAP_TAG
+                                     and (r["job"] == "s0" or r["job"].startswith("s0_"))}
+    bg = os.environ.get("BATCH_QOS") == "background"   # set when launched under taskpolicy -b (efficiency cores only)
+
+    def alone():   # re-read before every job: the governor adds pairs while the batch runs
+        if a.alone or not ALONE_F.exists():
+            return set()
+        return {tuple(x.split("#")[0].strip().split(":")) for x in ALONE_F.read_text().splitlines()} - {("",)}
+    running, max_jobs = [0], a.jobs
+
+    def mode():
+        try:
+            return MODE_F.read_text().strip()
+        except FileNotFoundError:
+            return "day"
+
+    def gate():   # wait for a free slot under the current mode and memory; polled, so a mode change applies within 15 s
+        while True:
+            with lock:
+                if running[0] < min(LIMIT.get(mode(), 0), max_jobs) and not HOLD_F.exists():
+                    running[0] += 1
+                    return
+            time.sleep(15)
+
+    def cap_cpu():   # in the child, before exec: SIGXCPU at CAP_S CPU seconds, SIGKILL 60 s later if it is ignored
+        resource.setrlimit(resource.RLIMIT_CPU, (CAP_S, CAP_S + 60))
     lock, capped = threading.Lock(), {k[:3] for k in capped_jobs}
     log = log_path.open("a", newline="")
     w = csv.writer(log)
@@ -99,32 +142,55 @@ def main():
     def one(job):
         fam, m, s, key, argv = job
         out = PARTS / fam / m / s / f"{key}.csv"
-        if out.exists() or job[:4] in capped_jobs:
+        if out.exists() or job[:4] in capped_jobs or job[:3] in alone():
             return
-        status, t0 = "ok", time.time()
+        status, t0, cpu = "ok", time.time(), ""
         if (fam, m, s) in capped and not (key == "s0" or key.startswith("s0_")):
             status = "skipped after seed 0 hit the cap"
         else:
             out.parent.mkdir(parents=True, exist_ok=True)
             tmp = out.with_suffix(".part")
             errf = out.with_suffix(".log")
-            with errf.open("w") as err:
-                p = subprocess.Popen([str(x) for x in argv] + ["--out", str(tmp)], cwd=WORK, env=env, stdout=err, stderr=err)
-                try:
-                    rc = p.wait(timeout=CAP_S)
-                    status = "ok" if rc == 0 else f"exit {rc}"
-                except subprocess.TimeoutExpired:
-                    p.kill()
-                    p.wait()
-                    status = "time cap"
-                    if key == "s0" or key.startswith("s0_"):
-                        capped.add((fam, m, s))
+            killed = out.with_suffix(".killed")
+            killed.unlink(missing_ok=True)
+            gate()
+            t0 = time.time()
+            try:
+                with errf.open("w") as err:
+                    p = subprocess.Popen([str(x) for x in argv] + ["--out", str(tmp)], cwd=WORK, env=env, stdout=err,
+                                         stderr=err, preexec_fn=cap_cpu)
+                    hung = threading.Timer(WALL_BACKSTOP_S, p.kill)
+                    hung.start()
+                    _, st, ru = os.wait4(p.pid, 0)   # rusage of this child: its own CPU time
+                    hung.cancel()
+                    p.returncode = rc = os.waitstatus_to_exitcode(st)
+            finally:
+                with lock:
+                    running[0] -= 1
+            cpu = round(ru.ru_utime + ru.ru_stime, 1)
+            if rc == 0:
+                status = "ok"
+            elif killed.exists():
+                status = killed.read_text().strip()
+            elif rc in (-signal.SIGXCPU, -signal.SIGKILL) and cpu >= CAP_S and bg:
+                # the same work costs more CPU seconds on an efficiency core: not final; confirmed alone at default QoS
+                status = "cpu cap under background QoS, confirm alone"
+                with lock, ALONE_F.open("a") as fa:
+                    fa.write(f"{fam}:{m}:{s}  # {time.strftime('%F %T')} CPU cap under background QoS on {key}\n")
+            elif rc in (-signal.SIGXCPU, -signal.SIGKILL) and cpu >= CAP_S:
+                status = "time cap"
+                if key == "s0" or key.startswith("s0_"):
+                    capped.add((fam, m, s))
+            elif rc == -signal.SIGKILL and time.time() - t0 >= WALL_BACKSTOP_S:
+                status = "wall backstop (hung)"
+            else:
+                status = f"exit {rc}"
             if status == "ok":
                 tmp.rename(out)
         with lock:
-            w.writerow([fam, m, s, key, status, round(time.time() - t0, 1), CAP_S])
+            w.writerow([fam, m, s, key, status, round(time.time() - t0, 1), CAP_TAG])
             log.flush()
-            print(fam, m, s, key, status, round(time.time() - t0, 1), flush=True)
+            print(fam, m, s, key, status, round(time.time() - t0, 1), f"cpu {cpu}", flush=True)
 
     with ThreadPoolExecutor(a.jobs) as ex:
         list(ex.map(one, [j for j in jobs(a.families, a.seeds, a.settings) if not a.only or f"{j[0]}:{j[1]}" in a.only]))
