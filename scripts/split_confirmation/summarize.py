@@ -116,6 +116,72 @@ def fmt_ci(x):
     return f"{100 * x[0]:+.2f} [{100 * x[1]:+.2f}, {100 * x[2]:+.2f}]"
 
 
+def exploratory(runs, bias):
+    """EXPLORATORY (requested after the registered verdicts were final), read from raw/ and the eval/new tables only."""
+    L = ["\n## Exploratory (not registered; read from raw/ after the registered verdicts were final)\n"]
+    r10 = runs[(runs.budget == 0.1) & (runs.ref == "large") & ~runs.na]
+    # E1, E2
+    L.append("### E1-E2 (exploratory): cheap picks, and mean vs median extra-cost share, 10%\n\n"
+             "| arm | runs | pick not all-large | failure rate, those runs | mean share, those runs | median share, those runs | "
+             "failure rate, all runs | mean share, all runs | median share, all runs (registered) |\n|---|---|---|---|---|---|---|---|---|")
+    for arm in ("AQ-full", "AQ-split"):
+        g = r10[r10.arm == arm]
+        c = g[g.pick != "all_large"]
+        L.append(f"| {arm} | {len(g)} | {len(c)} ({len(c) / len(g):.1%}) | {c.failure.mean():.1%} | {c.extra_cost_share.mean():.1%} | "
+                 f"{c.extra_cost_share.median():.1%} | {g.failure.mean():.1%} | {g.extra_cost_share.mean():.1%} | {g.extra_cost_share.median():.1%} |")
+    L.append(f"| always all-large (reference) | {len(r10) // 2} | 0 (0.0%) | - | - | - | 0.0% | 100.0% | 100.0% |\n")
+    # E3
+    L.append("### E3 (exploratory): bias_A and bias_B per setting, 10%, AQ-split shortlist (all-large left out; cluster bootstrap "
+             "over the setting's seeds, 10,000 resamples)\n\n| setting | plans | seeds | bias_A [95% CI] | bias_B [95% CI] |\n|---|---|---|---|---|")
+    b = bias[(bias.arm == "AQ-split") & (bias.ref == "large") & (bias.budget == 0.1) & (bias.plan != "all_large")]
+    for s, g in b.groupby("setting"):
+        u = g.seed.astype(str).to_numpy()
+        A, B = cluster_ci((g.d_sel - g.d_new).to_numpy(), u, NB), cluster_ci((g.d_B - g.d_new).to_numpy(), u, NB)
+        L.append(f"| {s} | {len(g)} | {g.seed.nunique()} | {fmt_ci(A)} | {fmt_ci(B)} |")
+    # E4
+    x = runs[(runs.setting == "math_tiers") & (runs.budget == 0.1) & (runs.ref == "xl") & ~runs.na]
+    bx = bias[(bias.setting == "math_tiers") & (bias.ref == "xl")]
+    L.append("\n### E4 (exploratory): math_tiers with all-14B as the reference, 10%: what each arm picks\n\n"
+             "| arm | pick | seeds | failures | pick's new acc | all-14B new acc | diff on new (points) | extra-cost share |\n"
+             "|---|---|---|---|---|---|---|---|")
+    for (arm, pk), g in x.groupby(["arm", "pick"]):
+        L.append(f"| {arm} | `{pk}` | {len(g)} | {int(g.failure.sum())} | {pd.to_numeric(g.new_acc).mean():.3f} | "
+                 f"{pd.to_numeric(g.ref_new_acc).mean():.3f} | {100 * (pd.to_numeric(g.new_acc) - pd.to_numeric(g.ref_new_acc)).mean():+.2f} | "
+                 f"{g.extra_cost_share.mean():.1%} |")
+    n_full = bx[bx.arm == "AQ-full"].n_sel.mean()
+    n_split = bx[bx.arm == "AQ-split"].n_sel.mean()
+    L.append(f"\nProblems behind each front plan's estimate: AQ-full {n_full:.0f} (of 200 eval problems), AQ-split phase A "
+             f"{n_split:.0f} (of 100); AQ-split's race used all of B (100 problems) in {int((x[x.arm == 'AQ-split'].stop == 'B exhausted').sum())} "
+             "of 20 seeds.\n")
+    # E5
+    L.append("### E5 (exploratory, post hoc): AQ-full with a stricter margin, 10%\n\nThe same AQ-full runs, with the pick required "
+             "to clear all-large by +tau (paired mean difference on its measured problems >= +1.34 points) instead of >= -tau; no "
+             "new run. Cheapest = lowest true eval mean cost; with the registered -tau margin this ranking reproduces every "
+             "registered AQ-full pick (180 of 180, and 20 of 20 for all-14B on math_tiers).\n\n"
+             "| rule | runs | pick not all-large | failure rate | mean extra-cost share | median extra-cost share |\n|---|---|---|---|---|---|")
+    fb = bias[(bias.arm == "AQ-full") & (bias.ref == "large") & (bias.budget == 0.1)]
+    usd, newc = {}, {}
+    for s in fb.setting.unique():
+        t = SC.load_eval(s)
+        n = load_new(s, t.plans)
+        usd[s] = dict(zip(t.plans, t.usd))
+        newc[s] = (dict(zip(t.plans, n["correct"].mean(1))), dict(zip(t.plans, n["cost"].mean(1))))
+    for name, thr in (("AQ-full, -tau (registered rule)", -TAU), ("AQ-full, +tau (post hoc)", +TAU)):
+        rows = []
+        for (s, seed), g in fb.groupby(["setting", "seed"]):
+            ok = g[g.d_sel >= thr - 1e-12]
+            pk = "all_large" if ok.empty else min(ok.plan, key=lambda p: (usd[s][p], p))
+            acc, cost = newc[s]
+            share = (cost[pk] - cost["all_small"]) / (cost["all_large"] - cost["all_small"])
+            rows.append((pk != "all_large", acc[pk] < acc["all_large"] - TAU, share))
+        a = np.array(rows, float)
+        L.append(f"| {name} | {len(a)} | {a[:, 0].mean():.1%} | {a[:, 1].mean():.1%} | {a[:, 2].mean():.1%} | {np.median(a[:, 2]):.1%} |")
+    g = r10[r10.arm == "AQ-split"]
+    L.append(f"| AQ-split (registered) | {len(g)} | {(g.pick != 'all_large').mean():.1%} | {g.failure.mean():.1%} | "
+             f"{g.extra_cost_share.mean():.1%} | {g.extra_cost_share.median():.1%} |")
+    return L
+
+
 def main():
     runs, bias = merge()
     na_pairs = sorted({f"{s} at {b:.0%} (reference {r})" for s, b, r in runs[runs.na][["setting", "budget", "ref"]].itertuples(index=False)})
@@ -191,6 +257,7 @@ def main():
         R = SC.rounds_max(nB, int(g.budget_cells.iloc[0]), nS)
         m = 8 * math.log(2 * max(nS, 1) * max(R, 1) / 0.05) / TAU ** 2
         L.append(f"| {s} | {nB} | {nS} | {R} | {m:,.0f} | {m / nB:,.0f}x |")
+    L += exploratory(runs, bias)
     (D / "summary.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
