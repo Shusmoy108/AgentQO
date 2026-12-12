@@ -50,7 +50,7 @@ CAP_S = 3600                 # CPU seconds (fairness log 73)
 CAP_TAG = f"cpu{CAP_S}"      # cap_seconds column of CPU-capped rows; the older wall-clock rows say 3600
 WALL_BACKSTOP_S = 8 * CAP_S  # only a hung job (no CPU use) reaches it; logged as its own status, never as the time cap
 MODE_F, HOLD_F = WORK / "mode", WORK / "governor_hold"
-LIMIT = {"day": 2, "night": 4}
+LIMIT = {"day": 2, "night": 4, "full": 10**6}   # full = --jobs (the Chameleon node only; this Mac stays day/night)
 ALONE_F = RAW / "_big_machine_queue.txt"   # family:method:setting, one per line; "#" starts a comment
 SEC = WORK / "raw_parts_secondary"         # SECONDARY rows (fairness log 82, 85, 86); never read by the PRIMARY analyses
 SEC_LOG = RAW / "_jobs_secondary.csv"
@@ -96,6 +96,24 @@ def jobs(families, n_seeds=len(SEEDS), settings=None):
     return [j for _, j in sorted(out, key=lambda t: t[0])]   # stable: the method order within a setting is kept
 
 
+def host_info() -> dict:
+    """Machine provenance written with every job: hostname, CPU model, RAM (GiB), Python of the runner."""
+    import platform
+    cpu, ram = platform.processor(), 0.0
+    try:
+        if sys.platform == "darwin":
+            q = lambda k: subprocess.run(["sysctl", "-n", k], capture_output=True, text=True).stdout.strip()
+            cpu, ram = q("machdep.cpu.brand_string"), int(q("hw.memsize")) / 2**30
+        else:
+            txt = Path("/proc/cpuinfo").read_text()
+            cpu = next(l.split(":", 1)[1].strip() for l in txt.splitlines() if l.startswith("model name"))
+            ram = int(next(l.split()[1] for l in Path("/proc/meminfo").read_text().splitlines()
+                           if l.startswith("MemTotal"))) / 2**20
+    except Exception:   # provenance must never stop a batch
+        pass
+    return {"host": platform.node(), "cpu_model": cpu, "ram_gib": round(ram, 1), "nproc": os.cpu_count()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--families", nargs="+", default=["llmselector", "agentopt", "malbo", "scope"])
@@ -108,6 +126,9 @@ def main():
     a = ap.parse_args()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), f"commit={head}", shlex.join([sys.executable] + sys.argv), flush=True)
+    hi = host_info()
+    host_line = " ".join(f"{k}={str(v).replace(' ', '_')}" for k, v in hi.items()) + f" commit={head}"
+    print("HOST", host_line, flush=True)
     env = dict(os.environ, PYTHONPATH=str(ROOT), OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1", PYTHONHASHSEED="0")
     log_path = RAW / "_jobs.csv"
@@ -147,6 +168,16 @@ def main():
     w = csv.writer(log)
     if new:
         w.writerow(["family", "method", "setting", "job", "status", "seconds", "cap_seconds"])
+    host_log = RAW / "_jobs_host.csv"   # machine of every _jobs.csv row, same key (Chameleon move, 2026-12-12)
+    host_new = not host_log.exists()
+    hlog = host_log.open("a", newline="")
+    hw = csv.writer(hlog)
+    if host_new:
+        hw.writerow(["family", "method", "setting", "job", "status", "host", "cpu_model", "ram_gib", "nproc", "commit"])
+
+    def host_row(fam, m, s, key, status):   # called under lock, next to every _jobs.csv row
+        hw.writerow([fam, m, s, key, status, hi["host"], hi["cpu_model"], hi["ram_gib"], hi["nproc"], head])
+        hlog.flush()
     if a.secondary:
         sec_new = not SEC_LOG.exists()
         slog = SEC_LOG.open("a", newline="")
@@ -181,6 +212,7 @@ def main():
                 with lock:
                     w.writerow([fam, m, s, key, "skipped after seed 0 hit the cap", 0.0, CAP_TAG])
                     log.flush()
+                    host_row(fam, m, s, key, "skipped after seed 0 hit the cap")
                 out = sec_out
             out.parent.mkdir(parents=True, exist_ok=True)
             tmp = out.with_suffix(".part")
@@ -196,6 +228,8 @@ def main():
             t0 = time.time()
             try:
                 with errf.open("w") as err:
+                    err.write(f"# HOST {host_line}\n")
+                    err.flush()
                     p = subprocess.Popen([str(x) for x in argv] + ["--out", str(tmp)], cwd=WORK, env=jenv, stdout=err,
                                          stderr=err, preexec_fn=cap_cpu)
                     hung = threading.Timer(WALL_BACKSTOP_S, p.kill)
@@ -235,6 +269,7 @@ def main():
                     sw.writerow([fam, m, s, key, status, round(time.time() - t0, 1), cpu, CAP_TAG, n,
                                  "seed 0 capped (PRIMARY: skipped)" if primary_skip else "time cap: completed budgets"])
                     slog.flush()
+                    host_row(fam, m, s, key, f"SECONDARY {status}")
             if a.secondary and trace.exists():   # audit copy of the trace, never used by any analysis
                 trace.rename(trace.with_name(f"{key}.trace.csv"))
             if primary_skip:
@@ -243,6 +278,7 @@ def main():
         with lock:
             w.writerow([fam, m, s, key, status, round(time.time() - t0, 1), CAP_TAG])
             log.flush()
+            host_row(fam, m, s, key, status)
             print(fam, m, s, key, status, round(time.time() - t0, 1), f"cpu {cpu}", flush=True)
 
     with ThreadPoolExecutor(a.jobs) as ex:
