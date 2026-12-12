@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 13:25 CST)
+# STATUS (updated 2026-12-12 14:30 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -18,13 +18,14 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 |---|---|
 | A. node SCOPE reproduction (42, 44, 46) | 46 done (below); 42, 44 running |
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
-| light batch | running since 10:03 CST |
-| cap confirmations, cc_gittins_3d, qNEHVI 729 | running |
+| light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
+| cap confirmations, cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
 | SCOPE batch | waits for the node verdict |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 (exploratory, entry 72) | after that |
-| S4b steps 0-1 (draft, then wait) | last |
+| S4b steps 0-1 (draft, then wait) | after item 3 |
+| exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
 ## Node inventory (Step 1)
 CHI@TACC compute_cascadelake_r (PI: c06-19; OS hostname `agentqo-test`), lease ends 2026-12-19 00:43 CT.
@@ -109,13 +110,14 @@ pick; only the reported spend differs (9.65 vs 9.47, -1.9%). ConfigOptimizer cod
 picks differ (ref_free: feasible on the Mac, infeasible on the node); natural budget: same HV, different infeasible picks.
 
 ## Waiting for the PI
-1. SCOPE batch: held until your decision (after the 42/44 verdicts).
-2. Exploratory 4-hour cap for cc_gittins_3d (fairness log 101, logged, not launched). Estimate: every cc_gittins_3d job so
-   far hits the 1-hour cap; memory grows about 0.3 GB per CPU-minute (18-19 GB at 1 hour), so about 70 GB at 4 hours.
-   floor(0.7 x 187 / 70) = 1 at a time: 60 jobs = 240 h, beyond the lease (ends 2026-12-19 00:43 CT). The main batch ends
-   around Dec 17 (qNEHVI 729: up to about 60 h at 2 at once; then complex_q15_7 qNEHVI alone: up to about 60 h), which leaves
-   about 30 h. What fits: seed 0 on the 3 settings, 1 at a time = 12 h (2 at a time, about 140 GB = 75% RAM: 8 h); or
-   seeds 0-1 (6 jobs) = 24 h at 1 at a time. Which, if any?
+1. SCOPE batch: held until your decision (the seed 42/44 verdicts follow when they end).
+
+## Fixed today (technical; fairness log 102-104)
+- Runner: a SIGXCPU kill read as 3,599.9 CPU s was labeled "exit -24" (2 SECONDARY jobs); now always the cap; earlier
+  "exit -24" rows count as caps. No PRIMARY seed 0 was affected.
+- Sync: an ssh in the manifest loop swallowed the manifest; the 10:04 and 13:28 syncs were incomplete (nothing lost or
+  overwritten); fixed (ssh -n), the 13:48 sync copied everything.
+- _jobs_host.csv on the node: header at line 332 (runners started together); rows intact; read with fixed columns.
 
 ## Decided (2026-12-12; fairness log 79-86)
 - cc_gittins_3d SECONDARY: read-only pass-through wrapper approved; identity test PASS (6/6 byte-identical), kept (85).
