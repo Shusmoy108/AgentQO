@@ -1,17 +1,18 @@
-# Running now (since 2026-12-12 00:54; the batch moved to Chameleon, fairness log 76)
+# Running now (since 2026-12-12 01:04; DAY mode; LIGHT jobs only, fairness log 79)
 
-Only two AgentQO processes run on this Mac; everything else is stopped. Both are detached (`scripts/baselines/detach.sh`:
-setsid + nohup + `caffeinate -i`), under `taskpolicy -b` and `nice -n 15`. Each PID is a process-group leader.
-Rules: .claude/CLAUDE.md (local).
+All detached (`scripts/baselines/detach.sh`: setsid + nohup + `caffeinate -i`), under `taskpolicy -b` and `nice -n 15`.
+Each PID is a process-group leader; third_party/.work/pids lists them for `scripts/baselines/mode.sh`. Rules: .claude/CLAUDE.md.
 
 | what | PID | log | done when |
 |---|---|---|---|
-| SCOPEOptimizer seed-42 reproduction rerun, from scratch (fairness log 61, 63, 74) | 99385 | third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | a `RESULT {...}` line and third_party/.repro/SCOPEOptimizer_text-to-sql_42.recommendations.json; about 8-20 h |
-| memory governor (fairness log 76): nothing new below 40% free; acts below 20% or critical, then also stops the SCOPE rerun | 4742 | third_party/.work/governor.log (one line a minute; `ACTION` lines; notes at the end of STATUS.md) | runs until stopped |
+| baseline batch, LIGHT jobs only (3,240; the 12 pairs of results/v2/B/raw/_big_machine_queue.txt are skipped and go to Chameleon, CHAMELEON_QUEUE.md), commit aa43a80 | 16127 | third_party/.work/run_baselines.log (`ARGV 2026-12-12T01:04:29 ...`; rows end with `cpu <s>`); results/v2/B/raw/_jobs.csv | process gone |
+| SCOPEOptimizer seed-42 reproduction rerun, from scratch since 00:50 (fairness log 61, 63, 74) | 99385 | third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | a `RESULT {...}` line and third_party/.repro/SCOPEOptimizer_text-to-sql_42.recommendations.json; about 8-20 h |
+| memory governor (GOV_HOLD=40, GOV_KILL=20, GOV_LIMIT_MB=6144) | 16125 | third_party/.work/governor.log (`ACTION` lines; also the end of STATUS.md) | runs until stopped |
+| 8-hour verified backup loop (only when /Volumes/Shusmoy is mounted) | 16129 | third_party/.work/backup_loop.log | one last backup after the batch ends |
+| watcher | 16131 | third_party/.work/watch.log (one line every 10 min) | runs until stopped |
 
-Stopped 00:52-00:54 (not running): the batch, the backup loop and the watcher. The remaining batch runs on Chameleon
-(CHAMELEON_RUNBOOK.md, to be written). Stop the two above cleanly: `kill -TERM -- -99385` / `kill -TERM -- -4742`
-(process groups; never kill -STOP). third_party/.work/pids lists them for `scripts/baselines/mode.sh stop`.
+Batch command: `detach.sh third_party/.work/run_baselines.log taskpolicy -b nice -n 15 env BATCH_QOS=background third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --families llmselector agentopt malbo --jobs 6`
+Governor command: `detach.sh third_party/.work/governor.log taskpolicy -b nice -n 15 env GOV_HOLD=40 GOV_KILL=20 GOV_LIMIT_MB=6144 scripts/baselines/governor.sh`
 
 ## Check status (short; never tail -f)
 
@@ -19,12 +20,8 @@ Stopped 00:52-00:54 (not running): the batch, the backup loop and the watcher. T
 cd /Users/shusmoychowdhury/AgentQO
 scripts/baselines/mode.sh status
 tail -1 third_party/.work/governor.log; grep ACTION third_party/.work/governor.log | tail -3
-grep -o 'Iter [0-9]*' third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | tail -1
+grep -c ',ok,' results/v2/B/raw/_jobs.csv; grep -o 'Iter [0-9]*' third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | tail -1
 ```
-
-## Reference: running the batch on this Mac again (not now)
-The batch command (the job set of entry 61, skip-existing; the pool of 6 is gated by the mode, so day = 2 jobs):
-`detach.sh third_party/.work/run_baselines.log taskpolicy -b nice -n 15 env BATCH_QOS=background third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --families llmselector agentopt malbo --jobs 6`
 
 ## Modes (switch any time; the batch applies a change within 15 s)
 
@@ -63,10 +60,11 @@ Wt=$($D $W/watch.log taskpolicy -b nice -n 15 scripts/baselines/watcher.sh)
 printf 'governor %s\nbatch %s\nscope %s\nbackup %s\nwatcher %s\n' $G $B $S $K $Wt > $W/pids
 ```
 
-## Big-machine queue (waits for the PI's decision in STATUS.md)
+## Big-machine queue: Chameleon (PI decision 2026-12-12, fairness log 79)
 
-Pairs in results/v2/B/raw/_big_machine_queue.txt, one job at a time, night mode, nothing else running, default QoS (the CPU cap is
-final there): `detach.sh LOG nice -n 15 env -u BATCH_QOS third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --alone --only family:method --settings SETTING --jobs 1`
+The 12 pairs of results/v2/B/raw/_big_machine_queue.txt (240 jobs, CHAMELEON_QUEUE.md) never run on this Mac. On the
+Chameleon node, at default priority (the CPU cap is final there):
+`third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --families agentopt --alone --only agentopt:METHOD --settings SETTING --jobs N`
 
 ## When the seed-42 rerun ends
 
