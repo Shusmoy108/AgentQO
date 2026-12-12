@@ -26,6 +26,10 @@ if [ "${FROM_RAW:-0}" != 1 ]; then
   $PY scripts/baselines/run_ours.py                     # AgentQO (frozen) and the fixed references
   if [ "$CLEAN" = 1 ]; then rm -rf third_party/.work/raw_parts && rm -f results/v2/B/raw/_jobs.csv; fi
   $PY scripts/baselines/run_baselines.py --jobs "${JOBS:-11}"   # every baseline, 20 seeds, 1 h cap per job; skips finished jobs
+  $PY scripts/split_confirmation/derive_tables.py      # split confirmation (prereg-split-v1): eval-only / new-only tables
+  $PY -m pytest -q tests/test_split_confirm.py
+  $PY scripts/split_confirmation/run.py                # both arms, 9 settings x 20 seeds x 4 budgets; skips finished jobs
 fi
 $PY scripts/baselines/analyze.py                        # metrics, HB1-HB4, figures, summary.md
+$PY scripts/split_confirmation/summarize.py            # results/split_confirmation/summary.md from raw/
 $PY -m pytest -q tests/test_baselines_tables.py tests/test_baselines_core.py tests/test_baselines_adapters.py

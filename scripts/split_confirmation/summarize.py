@@ -22,12 +22,16 @@ SUBSET7 = ["math_q15_7", "math_phi", "math_granite", "math_tiers", "complex_q15_
 
 
 def merge():
+    """raw/runs.csv and raw/bias.csv, rebuilt from raw_parts/ when it exists; the summary reads raw/ only."""
     parts = sorted((D / "raw_parts").glob("*/s*.csv"))
-    runs = pd.concat([pd.read_csv(f, keep_default_na=False) for f in parts if not f.stem.endswith("_bias")], ignore_index=True)
-    bias = pd.concat([pd.read_csv(f, keep_default_na=False) for f in parts if f.stem.endswith("_bias")], ignore_index=True)
-    (D / "raw").mkdir(exist_ok=True)
-    runs.sort_values(["setting", "seed", "ref", "budget", "arm"]).to_csv(D / "raw" / "runs.csv", index=False)
-    bias.sort_values(["setting", "seed", "ref", "arm", "plan"]).to_csv(D / "raw" / "bias.csv", index=False)
+    if parts:
+        runs = pd.concat([pd.read_csv(f, keep_default_na=False) for f in parts if not f.stem.endswith("_bias")], ignore_index=True)
+        bias = pd.concat([pd.read_csv(f, keep_default_na=False) for f in parts if f.stem.endswith("_bias")], ignore_index=True)
+        (D / "raw").mkdir(exist_ok=True)
+        runs.sort_values(["setting", "seed", "ref", "budget", "arm"]).to_csv(D / "raw" / "runs.csv", index=False)
+        bias.sort_values(["setting", "seed", "ref", "arm", "plan"]).to_csv(D / "raw" / "bias.csv", index=False)
+    runs = pd.read_csv(D / "raw" / "runs.csv", keep_default_na=False)
+    bias = pd.read_csv(D / "raw" / "bias.csv", keep_default_na=False)
     runs["na"] = runs.na.astype(str) == "True"
     for c in ("failure",):
         runs[c] = runs[c].astype(str) == "True"
