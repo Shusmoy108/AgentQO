@@ -16,6 +16,7 @@ import csv
 import json
 import math
 import sys
+import os
 import tempfile
 from pathlib import Path
 
@@ -53,7 +54,12 @@ def run(data: Path, method: str, seed: int):
             key, usd, stop = "evaluations", "cost_usd", "gittins"
         else:
             from experiments.combined_objective import run_three_objective_gittins as R3
-            pts = R3.run_one(str(data), seed=seed, outdir=tmp, observation_budget_fraction=1.0)["run"]["points"]
+            # Their output path is outdir / f"seed_{seed}" / benchmark / "result.json": an absolute benchmark path drops
+            # outdir, so every seed wrote matrices/<setting>/result.json and seed 1 refused to reuse it. A path relative to
+            # the job's working directory (run_baselines.py: third_party/.work) keeps the output in tmp (fairness log 58).
+            rel = os.path.relpath(data)
+            assert not rel.startswith(".."), rel
+            pts = R3.run_one(rel, seed=seed, outdir=tmp, observation_budget_fraction=1.0)["run"]["points"]
             key, usd, stop = "total_evaluations", "cumulative_search_cost_usd", "gittins"
         for f in BUDGETS:
             p = _last_within(pts, _cells(P, Q, f), key)
