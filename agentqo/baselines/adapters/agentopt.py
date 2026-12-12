@@ -40,7 +40,43 @@ def _last_within(points, E, key):
     return ok[-1] if ok else None
 
 
-def run(data: Path, method: str, seed: int):
+def _secondary_trace(P, Q, emit):
+    """SECONDARY rows only (fairness log 82, 85): read cc_gittins_3d's own recommendation at each point it records, and
+    emit the row of a budget as soon as the run passes it, so a run stopped by the CPU cap keeps the budgets it completed.
+    Two pass-through wrappers, installed for this process only; no file of theirs is edited:
+    - raw_pareto_indices (their recommendation rule, called once per recorded point): returns its own result unchanged and
+      keeps a reference to it;
+    - simulate_three_objective_gittins as called by their run_one: same arguments, except that their progress_callback is
+      chained: theirs runs first, unchanged, then this reader.
+    The budget answer is their own rule as the adapter applies it (_last_within): the last point with evaluations <= E.
+    No change to control flow, randomness or timing logic (checked byte for byte: fairness log 85)."""
+    import experiments.combined_objective.offline_three_objective_gittins as G
+    from experiments.combined_objective import run_three_objective_gittins as R3
+    rpi, sim = G.raw_pareto_indices, R3.simulate_three_objective_gittins
+    st = {"sel": None, "prev": None, "todo": [(f, _cells(P, Q, f)) for f in BUDGETS]}
+
+    def read_rpi(*a, **kw):
+        out = rpi(*a, **kw)
+        st["sel"] = out
+        return out
+
+    def read_sim(*a, **kw):
+        theirs = kw.get("progress_callback")
+
+        def chained(event):
+            if theirs is not None:
+                theirs(event)
+            n = event["total_evaluations"]
+            while st["todo"] and n > st["todo"][0][1]:
+                f = st["todo"].pop(0)[0]
+                emit(*((f, *st["prev"], "budget") if st["prev"] else (f, 0, 0.0, [], "nothing_within_budget")))
+            st["prev"] = (n, event["total_cost"], [int(i) for i in st["sel"]])
+        kw["progress_callback"] = chained
+        return sim(*a, **kw)
+    G.raw_pareto_indices, R3.simulate_three_objective_gittins = read_rpi, read_sim
+
+
+def run(data: Path, method: str, seed: int, emit=None):
     """Yield (budget, evaluations, usd, arm indices, stop) for one seed."""
     from experiments.combined_objective.offline_radial_gittins import load_scope
     models, questions, table = load_scope(str(data))
@@ -59,6 +95,8 @@ def run(data: Path, method: str, seed: int):
             # the job's working directory (run_baselines.py: third_party/.work) keeps the output in tmp (fairness log 58).
             rel = os.path.relpath(data)
             assert not rel.startswith(".."), rel
+            if emit is not None:
+                _secondary_trace(P, Q, emit)
             pts = R3.run_one(rel, seed=seed, outdir=tmp, observation_budget_fraction=1.0)["run"]["points"]
             key, usd, stop = "total_evaluations", "cumulative_search_cost_usd", "gittins"
         for f in BUDGETS:
@@ -125,13 +163,28 @@ def main():
     from experiments.combined_objective.offline_radial_gittins import load_scope
     models = load_scope(str(a.data))[0]
     a.out.parent.mkdir(parents=True, exist_ok=True)
+    head = ["method", "setting", "seed", "budget", "eps", "evaluations", "usd_spent", "plans", "stop"]
+
+    def row(seed, b, n, usd, arms, stop):
+        return ["agentopt:" + a.method, meta["setting"], seed, b, "", int(n), repr(float(usd)),
+                ";".join(meta["plans"][models[i]] for i in arms), stop]
+    # SECONDARY trace (fairness log 82, 85): cc_gittins_3d only, only when the runner names a trace file; else no change.
+    trace = os.environ.get("AGENTQO_SECONDARY_TRACE") if a.method == "cc_gittins_3d" else None
+    tf = open(trace, "w", newline="") if trace else None
+    tw = csv.writer(tf) if tf else None
+    if tw:
+        assert len(a.seeds) == 1, "the SECONDARY trace wraps per process: one seed per job"
+        tw.writerow(head)
+        tf.flush()
     with a.out.open("w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["method", "setting", "seed", "budget", "eps", "evaluations", "usd_spent", "plans", "stop"])
+        w.writerow(head)
         for seed in a.seeds:
-            for b, n, usd, arms, stop in run(a.data, a.method, seed):
-                w.writerow(["agentopt:" + a.method, meta["setting"], seed, b, "", int(n), repr(float(usd)),
-                            ";".join(meta["plans"][models[i]] for i in arms), stop])
+            def emit(b, n, usd, arms, stop, seed=seed):
+                tw.writerow(row(seed, b, n, usd, arms, stop))
+                tf.flush()
+            for b, n, usd, arms, stop in run(a.data, a.method, seed, emit if tw else None):
+                w.writerow(row(seed, b, n, usd, arms, stop))
                 fh.flush()
 
 
