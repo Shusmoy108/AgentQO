@@ -18,10 +18,10 @@ def load(tmp, monkeypatch, joblist, env=None, alone=""):
     monkeypatch.setattr(rb, "CAP_S", 2)
     monkeypatch.setattr(rb, "CAP_TAG", "cpu2")
     for k, v in dict(WORK=tmp, PARTS=tmp / "parts", RAW=tmp / "raw", MODE_F=tmp / "mode", HOLD_F=tmp / "hold",
-                     ALONE_F=tmp / "raw" / "_run_alone.txt").items():
+                     ALONE_F=tmp / "raw" / "_big_machine_queue.txt").items():
         monkeypatch.setattr(rb, k, v)
     (tmp / "raw").mkdir()
-    (tmp / "raw" / "_run_alone.txt").write_text(alone)
+    (tmp / "raw" / "_big_machine_queue.txt").write_text(alone)
     monkeypatch.setattr(rb, "jobs", lambda *a: [("f", m, "set", "s0", [PY, "-c", code]) for m, code in joblist])
     monkeypatch.setattr(sys, "argv", ["rb", "--jobs", "2"])
     for k, v in (env or {}).items():
@@ -42,7 +42,7 @@ def test_cpu_cap_and_statuses(tmp_path, monkeypatch):
 def test_background_cap_not_final(tmp_path, monkeypatch):
     rows = load(tmp_path, monkeypatch, [("busy", BUSY)], env={"BATCH_QOS": "background"})
     assert rows["busy"]["status"] == "cpu cap under background QoS, confirm alone"
-    assert (tmp_path / "raw/_run_alone.txt").read_text().startswith("f:busy:set")
+    assert (tmp_path / "raw/_big_machine_queue.txt").read_text().startswith("f:busy:set")
 
 
 def test_governor_marker_is_status(tmp_path, monkeypatch):

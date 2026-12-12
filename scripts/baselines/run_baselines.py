@@ -8,11 +8,11 @@ pressure never makes a job time out (fairness log 73; the wall-clock cap before 
 CPU cap is "cpu3600"). The cap and every stopped job are written to results/v2/B/raw/_jobs.csv. If seed 0 of a (method,
 setting) hits the cap, its other seeds are not started (recorded as "skipped after seed 0 hit the cap").
 
-Modes (scripts/baselines/mode.sh writes third_party/.work/mode): day = at most 2 jobs at once, night = 6 (never more
+Modes (scripts/baselines/mode.sh writes third_party/.work/mode): day = at most 2 jobs at once, night = 4 (never more
 than --jobs), pause and stop = start nothing new. The memory governor (scripts/baselines/governor.sh) holds new starts
 while third_party/.work/governor_hold exists, and before it kills a job it writes the reason to <key>.killed, which
-becomes the job's status. (method, setting) pairs in results/v2/B/raw/_run_alone.txt are left out unless --alone.
-With BATCH_QOS=background (launched under taskpolicy -b) a CPU cap is not final: the pair goes to _run_alone.txt, and the
+becomes the job's status. (method, setting) pairs in results/v2/B/raw/_big_machine_queue.txt are left out unless --alone.
+With BATCH_QOS=background (launched under taskpolicy -b) a CPU cap is not final: the pair goes to _big_machine_queue.txt, and the
 run-alone pass (default QoS, night mode, nothing else running) decides it.
 """
 from __future__ import annotations
@@ -44,8 +44,8 @@ CAP_S = 3600                 # CPU seconds (fairness log 73)
 CAP_TAG = f"cpu{CAP_S}"      # cap_seconds column of CPU-capped rows; the older wall-clock rows say 3600
 WALL_BACKSTOP_S = 8 * CAP_S  # only a hung job (no CPU use) reaches it; logged as its own status, never as the time cap
 MODE_F, HOLD_F = WORK / "mode", WORK / "governor_hold"
-LIMIT = {"day": 2, "night": 6}
-ALONE_F = RAW / "_run_alone.txt"   # family:method:setting, one per line; "#" starts a comment
+LIMIT = {"day": 2, "night": 4}
+ALONE_F = RAW / "_big_machine_queue.txt"   # family:method:setting, one per line; "#" starts a comment
 AGENTOPT = ["cc_gittins", "ege_sh", "ege_sr", "ape_k", "qnehvi", "copsi", "cohv_ucb", "cost_aware_qnehvi",
             "random_configurations", "random_questions", "cc_gittins_3d", "ege_sh_3d", "ege_sr_3d", "ape_k_3d",
             "qnehvi_3d", "random_configurations_3d", "random_questions_3d"]
@@ -95,7 +95,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=len(SEEDS), help="run seeds 0..N-1 only (default all 20)")
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
-    ap.add_argument("--alone", action="store_true", help="also run the (method, setting) pairs of _run_alone.txt")
+    ap.add_argument("--alone", action="store_true", help="also run the (method, setting) pairs of _big_machine_queue.txt")
     a = ap.parse_args()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), f"commit={head}", shlex.join([sys.executable] + sys.argv), flush=True)

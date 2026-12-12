@@ -1,5 +1,5 @@
 #!/bin/bash
-# mode.sh day|night|pause|stop|status   day = batch 2 jobs (default), night = 6, pause = start nothing new (running jobs
+# mode.sh day|night|pause|stop|status   day = batch 2 jobs (default), night = 4, pause = start nothing new (running jobs
 # finish), stop = kill the batch, SCOPE rerun, governor and watcher cleanly (SIGTERM to each process group, SIGKILL after
 # 15 s; never SIGSTOP). The backup loop then makes its last backup and exits. PIDs: third_party/.work/pids ("name pid").
 cd "$(dirname "$0")/../.."
