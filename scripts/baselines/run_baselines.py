@@ -14,6 +14,12 @@ while third_party/.work/governor_hold exists, and before it kills a job it write
 becomes the job's status. (method, setting) pairs in results/v2/B/raw/_big_machine_queue.txt are left out unless --alone.
 With BATCH_QOS=background (launched under taskpolicy -b) a CPU cap is not final: the pair goes to _big_machine_queue.txt, and the
 run-alone pass (default QoS, night mode, nothing else running) decides it.
+
+--secondary (fairness log 82, 86; a labeled deviation; PRIMARY rows and _jobs.csv are exactly as without it): a job that hits
+the CPU cap also leaves the budget rows it completed in third_party/.work/raw_parts_secondary/<family>/<method>/<setting>/<key>.csv
+(cc_gittins_3d: from the adapter's read-only trace, fairness log 85); the seeds PRIMARY skips after a capped seed 0 are logged
+as skipped in _jobs.csv, as registered, and still run, with every output going to raw_parts_secondary only. Each SECONDARY
+job is a row of results/v2/B/raw/_jobs_secondary.csv (with its CPU seconds).
 """
 from __future__ import annotations
 
@@ -46,6 +52,8 @@ WALL_BACKSTOP_S = 8 * CAP_S  # only a hung job (no CPU use) reaches it; logged a
 MODE_F, HOLD_F = WORK / "mode", WORK / "governor_hold"
 LIMIT = {"day": 2, "night": 4}
 ALONE_F = RAW / "_big_machine_queue.txt"   # family:method:setting, one per line; "#" starts a comment
+SEC = WORK / "raw_parts_secondary"         # SECONDARY rows (fairness log 82, 85, 86); never read by the PRIMARY analyses
+SEC_LOG = RAW / "_jobs_secondary.csv"
 AGENTOPT = ["cc_gittins", "ege_sh", "ege_sr", "ape_k", "qnehvi", "copsi", "cohv_ucb", "cost_aware_qnehvi",
             "random_configurations", "random_questions", "cc_gittins_3d", "ege_sh_3d", "ege_sr_3d", "ape_k_3d",
             "qnehvi_3d", "random_configurations_3d", "random_questions_3d"]
@@ -96,6 +104,7 @@ def main():
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
     ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
     ap.add_argument("--alone", action="store_true", help="also run the (method, setting) pairs of _big_machine_queue.txt")
+    ap.add_argument("--secondary", action="store_true", help="also record SECONDARY rows (fairness log 82, 86)")
     a = ap.parse_args()
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), f"commit={head}", shlex.join([sys.executable] + sys.argv), flush=True)
@@ -138,18 +147,48 @@ def main():
     w = csv.writer(log)
     if new:
         w.writerow(["family", "method", "setting", "job", "status", "seconds", "cap_seconds"])
+    if a.secondary:
+        sec_new = not SEC_LOG.exists()
+        slog = SEC_LOG.open("a", newline="")
+        sw = csv.writer(slog)
+        if sec_new:
+            sw.writerow(["family", "method", "setting", "job", "status", "seconds", "cpu_seconds", "cap_seconds", "rows",
+                         "why"])
+
+    def nrows(f):
+        return sum(1 for _ in csv.reader(f.open())) - 1 if f.exists() else -1
+
+    def keep_rows(src, dst):   # header plus the completed budget rows; returns the number of rows
+        rows = list(csv.reader(src.open())) if src.exists() else []
+        if len(rows) > 1:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with dst.open("w", newline="") as fh:
+                csv.writer(fh).writerows(rows)
+        return max(len(rows) - 1, 0)
 
     def one(job):
         fam, m, s, key, argv = job
         out = PARTS / fam / m / s / f"{key}.csv"
+        sec_out = SEC / fam / m / s / f"{key}.csv"
         if out.exists() or job[:4] in capped_jobs or job[:3] in alone():
             return
         status, t0, cpu = "ok", time.time(), ""
-        if (fam, m, s) in capped and not (key == "s0" or key.startswith("s0_")):
+        primary_skip = (fam, m, s) in capped and not (key == "s0" or key.startswith("s0_"))
+        if primary_skip and (not a.secondary or sec_out.exists()):
             status = "skipped after seed 0 hit the cap"
         else:
+            if primary_skip:   # PRIMARY: skipped, as registered; SECONDARY: run anyway, output to raw_parts_secondary only
+                with lock:
+                    w.writerow([fam, m, s, key, "skipped after seed 0 hit the cap", 0.0, CAP_TAG])
+                    log.flush()
+                out = sec_out
             out.parent.mkdir(parents=True, exist_ok=True)
             tmp = out.with_suffix(".part")
+            trace = SEC / fam / m / s / f"{key}.trace.part"
+            jenv = env
+            if a.secondary and m == "cc_gittins_3d":   # read-only trace of its recommendations (fairness log 85)
+                trace.parent.mkdir(parents=True, exist_ok=True)
+                jenv = dict(env, AGENTQO_SECONDARY_TRACE=str(trace))
             errf = out.with_suffix(".log")
             killed = out.with_suffix(".killed")
             killed.unlink(missing_ok=True)
@@ -157,7 +196,7 @@ def main():
             t0 = time.time()
             try:
                 with errf.open("w") as err:
-                    p = subprocess.Popen([str(x) for x in argv] + ["--out", str(tmp)], cwd=WORK, env=env, stdout=err,
+                    p = subprocess.Popen([str(x) for x in argv] + ["--out", str(tmp)], cwd=WORK, env=jenv, stdout=err,
                                          stderr=err, preexec_fn=cap_cpu)
                     hung = threading.Timer(WALL_BACKSTOP_S, p.kill)
                     hung.start()
@@ -187,6 +226,20 @@ def main():
                 status = f"exit {rc}"
             if status == "ok":
                 tmp.rename(out)
+            if a.secondary and (primary_skip or status == "time cap"):
+                if status == "ok":   # only a PRIMARY-skipped seed gets here with "ok": its full output is already sec_out
+                    n = sum(1 for _ in csv.reader(out.open())) - 1
+                else:                # completed budgets: the trace for cc_gittins_3d, else the adapter's flushed .part
+                    n = keep_rows(trace if nrows(trace) > nrows(tmp) else tmp, sec_out)
+                with lock:
+                    sw.writerow([fam, m, s, key, status, round(time.time() - t0, 1), cpu, CAP_TAG, n,
+                                 "seed 0 capped (PRIMARY: skipped)" if primary_skip else "time cap: completed budgets"])
+                    slog.flush()
+            if a.secondary and trace.exists():   # audit copy of the trace, never used by any analysis
+                trace.rename(trace.with_name(f"{key}.trace.csv"))
+            if primary_skip:
+                print(fam, m, s, key, "SECONDARY", status, round(time.time() - t0, 1), f"cpu {cpu}", flush=True)
+                return
         with lock:
             w.writerow([fam, m, s, key, status, round(time.time() - t0, 1), CAP_TAG])
             log.flush()
