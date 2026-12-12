@@ -21,15 +21,20 @@ reproduction_checks.md. Rules for every session: .claude/CLAUDE.md (local, not c
 - Node: at least 192 GB RAM (one 1,024-plan qNEHVI job at a time), 256 GB or more better.
 
 ## Waiting for the PI
-1. **CPU cap discards finished budgets.** Under the registered rule a capped job yields no rows, even for budgets it
-   finished. qnehvi and qnehvi_3d (about 1,780 acquisitions per job at 729 plans), and probably cost_aware_qnehvi, will most
-   likely hit the 1-hour CPU cap on any node, and seeds 1-19 would then be skipped. Keep the rule as registered ("did not
-   finish: time cap" for those pairs), or record the budgets finished within the cap as a logged deviation? Please decide
-   before the Chameleon run.
-2. **cost_aware_qnehvi on the large tables** is in the Chameleon queue as a precaution (not decided by you). Say if it
-   should run on the Mac instead (the governor's 6 GB limit would protect the Mac).
+1. **SECONDARY capture for cc_gittins_3d (fairness log 82).** cc_gittins_3d runs once to its own stop and its budget rows
+   exist only at the end, so a capped job's completed budgets can be captured only with a pass-through wrapper around its
+   internal functions (no file of theirs edited; the same kind as the winner's-curse recorder of fairness log 72). Per your
+   condition this is NOT done. Allow the wrapper, or keep SECONDARY for cc_gittins_3d to "seeds 1-19 run after a capped
+   seed 0" only? (The per-budget methods qnehvi, qnehvi_3d and cost_aware_qnehvi need no wrapper: their completed budgets
+   are already flushed to the .part; only run_baselines.py, ours, changes, before the Chameleon run.)
 
-## Decided (2026-12-12)
+## Decided (2026-12-12; fairness log 79-84)
+- Big-machine queue: method code unchanged; a job that does not fit the node is "did not run: memory" with its
+  estimated need (80). cost_aware_qnehvi on the large tables: Chameleon (81).
+- Time cap: PRIMARY = the registered rule; SECONDARY = completed budgets of capped jobs and all 20 seeds after a capped
+  seed 0, a labeled deviation favouring the baselines; CPU seconds reported per job for every method (82).
+- Governor: batch jobs first, SCOPE last (83). Chameleon: report the node's exact RAM first; under about 160 GB the
+  complex_q15_7 qNEHVI jobs run one at a time, alone (84).
 - qnehvi/qnehvi_3d and every HEAVY cc_gittins_3d job go to Chameleon; no exception to the Mac's memory limits.
 - Spotlight: the PI handles it. --jobs 6 with the mode gate stays; day mode tonight.
 
