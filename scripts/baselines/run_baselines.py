@@ -77,6 +77,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--seeds", type=int, default=len(SEEDS), help="run seeds 0..N-1 only (default all 20)")
     ap.add_argument("--settings", nargs="+", help="only these settings (default all)")
+    ap.add_argument("--only", nargs="+", help="only these methods, as family:method (default all)")
     a = ap.parse_args()
     env = dict(os.environ, PYTHONPATH=str(ROOT), OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1", PYTHONHASHSEED="0")
@@ -123,7 +124,7 @@ def main():
             print(fam, m, s, key, status, round(time.time() - t0, 1), flush=True)
 
     with ThreadPoolExecutor(a.jobs) as ex:
-        list(ex.map(one, jobs(a.families, a.seeds, a.settings)))
+        list(ex.map(one, [j for j in jobs(a.families, a.seeds, a.settings) if not a.only or f"{j[0]}:{j[1]}" in a.only]))
 
 
 if __name__ == "__main__":

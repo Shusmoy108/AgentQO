@@ -37,6 +37,9 @@ try:
 except RuntimeError as e:
     status = str(e)
 got = [(r.timestep, r.config) for r in opt.recommendations]
+# Logging only (fairness log 56): the full ordered recommendation list, for a position-by-position comparison.
+json.dump({"optimizer": opt_name, "seed": seed, "status": status, "recommendations": [{"timestep": int(t), "config": c} for t, c in got]},
+          open(f"../../.repro/{opt_name}_text-to-sql_{seed}.recommendations.json", "w"), indent=1)   # cwd: SCOPE_osf/x
 pub = [(r["timestep"], r["config"]) for r in json.load(open(f"workspace/{opt_name}_text-to-sql_{seed}.json"))["recommendations"]]
 same = sum(1 for a, b in zip(got, pub) if a == b)
 score = lambda c: bench.evaluate(c, index=list(range(len(bench.test_data))))  # noqa: E731
