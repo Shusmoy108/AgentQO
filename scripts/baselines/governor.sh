@@ -5,7 +5,9 @@
 #  free < GOV_HOLD or pressure warn      -> hold new batch starts until free >= GOV_HOLD and pressure normal
 #  free < GOV_KILL or pressure critical  -> kill the newest batch job ("memory-killed (pressure), rerun later")
 #  a batch job above GOV_LIMIT_MB        -> kill it ("memory-killed, needs big machine"); pair -> _big_machine_queue.txt
-#  whenever it kills anything, or the SCOPE rerun itself exceeds GOV_LIMIT_MB, the SCOPE seed-42 rerun is stopped too.
+#  the SCOPE seed-42 rerun is stopped only when memory is critical and no batch job is left to kill, or when it itself
+#  exceeds GOV_LIMIT_MB (with GOV_SCOPE_WITH_ANY=1 it is also stopped whenever the governor kills anything: the setting
+#  used while the SCOPE rerun ran alone, fairness log 76).
 # Free = kern.memorystatus_level (what memory_pressure prints); footprint = phys_footprint (includes compressed memory).
 # Every action is appended to the fairness log and to STATUS.md. Never SIGSTOP: SIGTERM, then SIGKILL after 10 s.
 cd "$(dirname "$0")/../.."
@@ -40,7 +42,7 @@ while true; do
     mb=$(fp_mb "$p"); line+=" | ${o#*raw_parts/} ${mb:-?}MB"
     if [ -n "$mb" ] && [ "$mb" -gt "$LIMIT_MB" ]; then
       rel=${o#*raw_parts/}; IFS=/ read -r fam m s _ <<< "$rel"
-      kill_job "$p" "$o" "memory-killed, needs big machine" "$lvl"; acted="a job above ${LIMIT_MB} MB"
+      kill_job "$p" "$o" "memory-killed, needs big machine" "$lvl"; [ "${GOV_SCOPE_WITH_ANY:-0}" = 1 ] && acted="a job above ${LIMIT_MB} MB"
       grep -q "^$fam:$m:$s " "$BIG" 2>/dev/null || echo "$fam:$m:$s  # $(now) ${mb} MB on ${rel%.part}" >> "$BIG"
     fi
   done <<< "$(batch_jobs)"
@@ -50,8 +52,12 @@ while true; do
   if [ "$lvl" -lt "$GOV_KILL" ] || [ "$pr" -ge 4 ]; then
     touch $HOLD
     read -r e p o <<< "$(batch_jobs | head -1)"
-    [ -n "$p" ] && kill_job "$p" "$o" "memory-killed (pressure), rerun later" "$lvl"
-    acted="memory was critical (free=${lvl}%, pressure=$pr)"
+    if [ -n "$p" ]; then
+      kill_job "$p" "$o" "memory-killed (pressure), rerun later" "$lvl"
+      [ "${GOV_SCOPE_WITH_ANY:-0}" = 1 ] && acted="memory was critical (free=${lvl}%, pressure=$pr)"
+    else
+      acted="memory was critical (free=${lvl}%, pressure=$pr) with no batch job left"
+    fi
   elif [ "$lvl" -lt "$GOV_HOLD" ] || [ "$pr" -ge 2 ]; then
     [ -f $HOLD ] || echo "$(now) hold on (free=${lvl}%, pressure=$pr)" >> $W/governor.log; touch $HOLD
   elif [ -f $HOLD ]; then
