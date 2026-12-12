@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 00:58 CST)
+# STATUS (updated 2026-12-12 00:52 CST)
 
 Branch baselines-icml. Details: RUNNING.md (PIDs, modes, resume), results/v2/B/fairness_log.md (73-75 are new),
 results/v2/B/reproduction_checks.md. Standing rules for every session: .claude/CLAUDE.md (local, not committed).
