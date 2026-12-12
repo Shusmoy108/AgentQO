@@ -45,6 +45,9 @@ tmux new -d -s capq "$R --queue-only --families agentopt --only agentopt:ape_k a
   --jobs 8 >> third_party/.work/run_baselines_capq.log 2>&1"
 # AFTER the node SCOPE verdict (entry 93; PASS only, else wait for the PI): the SCOPE batch, in the slots then free
 #   $R --families scope --jobs <46 minus running> >> third_party/.work/run_baselines_scope.log 2>&1
+# RULE 107 PHASE (after qn729, heavy, capq end; their pending technical reruns first): at most 8 jobs on the node.
+#   third_party/.venvs/main/bin/python scripts/baselines/load_cap_table.py   -> seeds flagged "RERUN (<= 8 jobs)"
+#   each flagged seed: original file + log + job rows noted, file moved to quarantine/rule107/, rerun once; result replaces it.
 # LAST, ALONE (nothing else on the node): qnehvi, qnehvi_3d, then cost_aware_qnehvi on complex_q15_7, one at a time.
 #   Over the node's RAM -> "did not run: memory" with its estimated need (entries 80, 84).
 #   $R --queue-only --families agentopt --only agentopt:qnehvi agentopt:qnehvi_3d agentopt:cost_aware_qnehvi \

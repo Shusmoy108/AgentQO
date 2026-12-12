@@ -32,8 +32,9 @@ done < "$T/node.sha256"
 rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
 $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 $SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
+python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || echo "MAC AUDIT FAILED"   # same rule on the Mac copies
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
-echo "$(date '+%F %T') audit: $(grep -c "^NOT COUNTED" "$T/audit.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
+echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
 [ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
 exit 0
