@@ -112,3 +112,10 @@ def test_later_seed_waits_for_seed0_cap(tmp_path, monkeypatch):
     assert rows["busy"]["status"] == "time cap"
     assert rows["busys1"]["status"] == "skipped after seed 0 hit the cap"
     assert not (tmp_path / "parts/f/busy/set/s1.csv").exists()
+
+
+def test_sigxcpu_is_cap_even_below_cap_seconds(tmp_path, monkeypatch):
+    # rusage can read 3599.9 s when the kernel sends SIGXCPU at 3600 s: the signal itself means the CPU cap
+    monkeypatch.delenv("BATCH_QOS", raising=False)
+    rows = load(tmp_path, monkeypatch, [("x", "import os, signal; os.kill(os.getpid(), signal.SIGXCPU)")])
+    assert rows["x"]["status"] == "time cap"

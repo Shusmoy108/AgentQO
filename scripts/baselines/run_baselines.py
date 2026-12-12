@@ -264,12 +264,12 @@ def main():
                 status = "ok"
             elif killed.exists():
                 status = killed.read_text().strip()
-            elif rc in (-signal.SIGXCPU, -signal.SIGKILL) and cpu >= CAP_S and bg:
+            elif (rc == -signal.SIGXCPU or (rc == -signal.SIGKILL and cpu >= CAP_S)) and bg:
                 # the same work costs more CPU seconds on an efficiency core: not final; confirmed alone at default QoS
                 status = "cpu cap under background QoS, confirm alone"
                 with lock, ALONE_F.open("a") as fa:
                     fa.write(f"{fam}:{m}:{s}  # {time.strftime('%F %T')} CPU cap under background QoS on {key}\n")
-            elif rc in (-signal.SIGXCPU, -signal.SIGKILL) and cpu >= CAP_S:
+            elif rc == -signal.SIGXCPU or (rc == -signal.SIGKILL and cpu >= CAP_S):   # SIGXCPU comes only from RLIMIT_CPU; rusage can read 3599.9 s (fairness log 102)
                 status = "time cap"
                 if key == "s0" or key.startswith("s0_"):
                     capped.add((fam, m, s))
