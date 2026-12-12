@@ -16,7 +16,7 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 ## Prompt B milestones
 | milestone | state |
 |---|---|
-| A. node SCOPE reproduction (42, 44, 46) | running |
+| A. node SCOPE reproduction (42, 44, 46) | 46 done (below); 42, 44 running |
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | running since 10:03 CST |
 | cap confirmations, cc_gittins_3d, qNEHVI 729 | running |
@@ -94,6 +94,16 @@ Mismatches are different recommended plans (and their costs), in the GP/BoTorch-
 floating point. No code changed.
 
 ## Answered by the PI (2026-12-12, "go" for Prompt B): fairness log 93 (A), 94 (B), 95 (C)
+
+## Node SCOPE reproduction, interim (2026-12-12 11:15 CST; fairness log 93, 98)
+- Seed 46 (node): first 10 recommendations identical to the published SCOPEOptimizer++_text-to-sql_46.json (timestep and
+  config); the 11th has the same config at timestep 4,589 vs 5,057 published; at iteration 11 the run then asks for a
+  config that is not in their released cache ({gemini-2.5-flash-lite, gemini-2.5-flash-lite, gemini-3-flash, gemma-3-12b},
+  32 queries), so it stops (NOT IN CACHE) with 11 recommendations vs 89 published. The first attempt (crashed only when
+  saving, entry 98) stopped at the same point, so this is repeatable on the node. Best truly feasible cost: 0.002339 (ours,
+  11 recs) vs 0.003994 published for the non-++ file (scope_repro's built-in line; scope_compare is the governing check).
+- So the node verdict cannot be PASS (entry 93: PASS needs all three seeds identical in order). Seeds 42 and 44 are still
+  running; the final verdict and evidence follow when they end. By the rule, the SCOPE batch then waits for the PI.
 
 ## Waiting for the PI
 - Nothing now. Note (fairness log 93): the earlier SCOPE rule names PASS and PARTIAL only; I report a run that cannot
