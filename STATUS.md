@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 15:15 CST)
+# STATUS (updated 2026-12-12 15:25 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -111,6 +111,12 @@ picks differ (ref_free: feasible on the Mac, infeasible on the node); natural bu
 
 ## Waiting for the PI
 1. SCOPE batch: held until your decision (the seed 42/44 verdicts follow when they end).
+
+## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
+- Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
+  on both machines.
+- Load table (results/v2/B/load_cap_table.csv): 16 capped pairs, 58 seeds; in every pair all seeds completed the same
+  number of budgets (loads 13-43); none flagged yet. Applied per pair when all its seeds have ended, at <= 8 jobs.
 
 ## Memory and reruns (fairness log 105, 106)
 - 20:52 UTC: the governor killed ege_sr_3d math_tiers s5 at 5% free (rerun later). cc_gittins_3d reaches 31-37 GB per job
