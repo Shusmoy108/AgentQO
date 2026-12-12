@@ -87,3 +87,21 @@ all-large does not move, so X2 math_phi (4096) favours the cheap plans relative 
 run-to-run noise. Granite shows no such shift beyond its run-to-run noise; Qwen has no 4096-vs-8192 plan-level replicate
 (all_small only: +1.75 with the length change vs +1.11 without). The VM change (granite all_small) adds no disagreement
 beyond run-to-run.
+
+## Threats to validity (new-problem scoring)
+
+1. **Unpinned model revisions.** Every server loaded `revision=main`; no snapshot hash was recorded. Within a VM the
+   weights were downloaded once, so eval and new runs on the same VM used the same files. Across VMs (math_tiers: VM-A
+   -> VM-B; code_c15_7: VM-B -> VM-A) the files were downloaded separately and identity cannot be verified. The granite
+   all_small replicate across VMs shows no disagreement beyond run-to-run, but that covers one model pair only.
+2. **max-model-len differs between eval (8192) and new (4096) runs** for math_q15_7, math_granite and math_phi. For Phi
+   the change alone raises the plans by about 4 points relative to all-large (X10 vs X10r), which makes cheap picks look
+   better on the new run; for Granite no shift beyond run-to-run; for Qwen only an all_small check exists.
+3. **Co-located server during the code eval run.** X7 (code_c15_7 eval) ran on VM-B while a third server (Qwen 7B, 0.30)
+   on the same GPU served X6's plans (04:25-04:55Z). Outputs are greedy, so this acts through batching and kernel
+   nondeterminism, like threat 4, not through the requests.
+4. **Run-to-run noise under greedy decoding.** Two runs with nothing changed flip 5-20% of (plan, problem) outcomes and
+   move every plan's difference to all-large together by 1-2.6 points on average (up to 6.25 for one plan), the size
+   of tau. Each setting's new run carries one such shift, shared by all 20 seeds, so seed-level intervals within a
+   setting understate the uncertainty of any new-problem quantity, and the effective number of independent run shifts
+   is the number of settings (9). Within-run quantities (bias_A, E6) are not affected.
