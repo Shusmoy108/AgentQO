@@ -32,6 +32,9 @@ for tree, log, good in trees:
     for f in sorted(tree.glob("*/*/*/*.csv")):
         if f.name.endswith(".trace.csv"):
             continue
+        if time.time() - f.stat().st_mtime < 120:   # just renamed: its job row may not be written yet
+            count[(tree.name, "skipped (younger than 2 min)")] += 1
+            continue
         key = (f.parts[-4], f.parts[-3], f.parts[-2], f.stem)
         st = log.get(key, "NO JOB ROW")
         ok = st in good

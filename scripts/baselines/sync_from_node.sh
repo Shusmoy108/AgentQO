@@ -13,6 +13,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
 T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_party/.work/node_logs
+# audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
+$SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
 $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence \
     -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope -name "*.recommendations.json" 2>/dev/null; ls results/v2/B/raw/_jobs*.csv results/v2/B/exploratory_cap4h/_jobs*.csv 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
@@ -32,6 +34,6 @@ $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log 
 $SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
-echo "$(date '+%F %T') copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
+echo "$(date '+%F %T') audit: $(grep -c "^NOT COUNTED" "$T/audit.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
 [ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
 exit 0
