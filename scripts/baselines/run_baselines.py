@@ -283,8 +283,10 @@ def main():
             if a.secondary and (primary_skip or status == "time cap"):
                 if status == "ok":   # only a PRIMARY-skipped seed gets here with "ok": its full output is already sec_out
                     n = sum(1 for _ in csv.reader(out.open())) - 1
-                else:                # completed budgets: the trace for cc_gittins_3d, else the adapter's flushed .part
+                elif status == "time cap":   # completed budgets: the trace for cc_gittins_3d, else the adapter's .part
                     n = keep_rows(trace if nrows(trace) > nrows(tmp) else tmp, sec_out)
+                else:   # interrupted (governor kill, crash, stop): nothing is filed, so it is rerun (fairness log 106)
+                    n = 0
                 with lock:
                     sw.writerow([fam, m, s, key, status, round(time.time() - t0, 1), cpu, CAP_TAG, n,
                                  "seed 0 capped (PRIMARY: skipped)" if primary_skip else "time cap: completed budgets"])

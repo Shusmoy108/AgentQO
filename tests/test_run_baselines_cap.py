@@ -119,3 +119,13 @@ def test_sigxcpu_is_cap_even_below_cap_seconds(tmp_path, monkeypatch):
     monkeypatch.delenv("BATCH_QOS", raising=False)
     rows = load(tmp_path, monkeypatch, [("x", "import os, signal; os.kill(os.getpid(), signal.SIGXCPU)")])
     assert rows["x"]["status"] == "time cap"
+
+
+def test_secondary_interrupted_seed_is_not_filed(tmp_path, monkeypatch):
+    # a PRIMARY-skipped seed killed by the governor leaves no SECONDARY file, so a later pass reruns it
+    monkeypatch.delenv("BATCH_QOS", raising=False)
+    kill = ("import os, sys, signal; f = open(sys.argv[-1], 'w'); f.write('h\\nb0.01\\n'); f.flush(); p = sys.argv[-1][:-5];"
+            " open(p + '.killed', 'w').write('memory-killed (pressure), rerun later'); os.kill(os.getpid(), signal.SIGTERM)")
+    load(tmp_path, monkeypatch, [("m", BUSY, "s0"), ("m", kill, "s1")], argv=("--jobs", "1", "--secondary"))
+    assert sec_log(tmp_path)["ms1"]["status"] == "memory-killed (pressure), rerun later"
+    assert not (tmp_path / "sec/f/m/set/s1.csv").exists()
