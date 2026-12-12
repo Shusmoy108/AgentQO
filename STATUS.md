@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 10:00 CST)
+# STATUS (updated 2026-12-12 13:25 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -95,20 +95,27 @@ floating point. No code changed.
 
 ## Answered by the PI (2026-12-12, "go" for Prompt B): fairness log 93 (A), 94 (B), 95 (C)
 
-## Node SCOPE reproduction, interim (2026-12-12 11:15 CST; fairness log 93, 98)
-- Seed 46 (node): first 10 recommendations identical to the published SCOPEOptimizer++_text-to-sql_46.json (timestep and
-  config); the 11th has the same config at timestep 4,589 vs 5,057 published; at iteration 11 the run then asks for a
-  config that is not in their released cache ({gemini-2.5-flash-lite, gemini-2.5-flash-lite, gemini-3-flash, gemma-3-12b},
-  32 queries), so it stops (NOT IN CACHE) with 11 recommendations vs 89 published. The first attempt (crashed only when
-  saving, entry 98) stopped at the same point, so this is repeatable on the node. Best truly feasible cost: 0.002339 (ours,
-  11 recs) vs 0.003994 published for the non-++ file (scope_repro's built-in line; scope_compare is the governing check).
-- So the node verdict cannot be PASS (entry 93: PASS needs all three seeds identical in order). Seeds 42 and 44 are still
-  running; the final verdict and evidence follow when they end. By the rule, the SCOPE batch then waits for the PI.
+## Node SCOPE reproduction, interim (fairness log 93, 98, 99)
+- Seed 46 (node): **PARTIAL: identical for the first 10 recommendations; diverged at step 11 (numerical, consistent with
+  entry 97); continuation impossible offline because the authors' cache lacks the needed config.** The 11th has the same
+  config at timestep 4,589 vs 5,057 published; the run then needs {gemini-2.5-flash-lite, gemini-2.5-flash-lite,
+  gemini-3-flash, gemma-3-12b} on 32 queries (NOT IN CACHE). 11 recommendations vs 89 published, so no final best-feasible
+  comparison is possible. Repeatable: the first attempt stopped at the same point.
+- Seeds 42 and 44 still running; all three verdicts with evidence follow when they end. The SCOPE batch stays held.
+
+## SCOPE Mac vs node, equivalence sample (fairness log 100; results/v2/B/equivalence/scope_mac_vs_node.csv)
+21 jobs x 10 budget rows: 200 of 210 rows identical in HV and pick. SCOPEOptimizer math_tiers: same recommendations, HV and
+pick; only the reported spend differs (9.65 vs 9.47, -1.9%). ConfigOptimizer code_c15_7 at budget 0.3: HV 0.8995 vs 0.8850;
+picks differ (ref_free: feasible on the Mac, infeasible on the node); natural budget: same HV, different infeasible picks.
 
 ## Waiting for the PI
-- Nothing now. Note (fairness log 93): the earlier SCOPE rule names PASS and PARTIAL only; I report a run that cannot
-  finish from their cache as FAIL (could not reproduce). Note (entry 96a): I run 46 jobs at once, not 92, so two jobs
-  never share a physical core (CPU-cap fairness); the qNEHVI memory limit sets the wall time either way.
+1. SCOPE batch: held until your decision (after the 42/44 verdicts).
+2. Exploratory 4-hour cap for cc_gittins_3d (fairness log 101, logged, not launched). Estimate: every cc_gittins_3d job so
+   far hits the 1-hour cap; memory grows about 0.3 GB per CPU-minute (18-19 GB at 1 hour), so about 70 GB at 4 hours.
+   floor(0.7 x 187 / 70) = 1 at a time: 60 jobs = 240 h, beyond the lease (ends 2026-12-19 00:43 CT). The main batch ends
+   around Dec 17 (qNEHVI 729: up to about 60 h at 2 at once; then complex_q15_7 qNEHVI alone: up to about 60 h), which leaves
+   about 30 h. What fits: seed 0 on the 3 settings, 1 at a time = 12 h (2 at a time, about 140 GB = 75% RAM: 8 h); or
+   seeds 0-1 (6 jobs) = 24 h at 1 at a time. Which, if any?
 
 ## Decided (2026-12-12; fairness log 79-86)
 - cc_gittins_3d SECONDARY: read-only pass-through wrapper approved; identity test PASS (6/6 byte-identical), kept (85).
