@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 14:30 CST)
+# STATUS (updated 2026-12-12 15:15 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -112,7 +112,19 @@ picks differ (ref_free: feasible on the Mac, infeasible on the node); natural bu
 ## Waiting for the PI
 1. SCOPE batch: held until your decision (the seed 42/44 verdicts follow when they end).
 
-## Fixed today (technical; fairness log 102-104)
+## Memory and reruns (fairness log 105, 106)
+- 20:52 UTC: the governor killed ege_sr_3d math_tiers s5 at 5% free (rerun later). cc_gittins_3d reaches 31-37 GB per job
+  inside the 1-hour cap (not 7-14 GB); the heavy session now runs 1 job at a time (no wall-time cost).
+- Pending rerun passes (technical): ege_sr_3d math_tiers s5 (capq pass after capq ends); cc_gittins_3d s5 on the 3
+  large settings (heavy pass after heavy ends; partial files of the interrupted jobs are in quarantine).
+- Load observation: per CPU second, cc_gittins_3d does more work on a quiet node (memory 31-37 GB vs 18 GB at the cap),
+  but every seed 0-4 completed the same 4 budgets either way; no cap outcome differs.
+- Exploratory 4-hour cap (entry 103), revised memory estimate: about 37 GB per CPU-hour on a quiet node, so about 150 GB
+  at 4 h if linear (80% of RAM). Runs 1 at a time as decided; the governor kills it above 85% (159 GB), and it is then
+  reported as "exploratory: did not finish (memory)" with its peak.
+
+## Fixed today (technical; fairness log 102-104, 106)
+- Runner: an interrupted SECONDARY seed (here a Ctrl-C) filed its partial rows; now only ok or capped seeds are filed.
 - Runner: a SIGXCPU kill read as 3,599.9 CPU s was labeled "exit -24" (2 SECONDARY jobs); now always the cap; earlier
   "exit -24" rows count as caps. No PRIMARY seed 0 was affected.
 - Sync: an ssh in the manifest loop swallowed the manifest; the 10:04 and 13:28 syncs were incomplete (nothing lost or
