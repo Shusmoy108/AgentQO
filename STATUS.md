@@ -17,8 +17,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | milestone | state |
 |---|---|
 | A. node SCOPE reproduction (42, 44, 46) | running |
-| C. determinism check | running |
-| light batch | after the determinism runs |
+| C. determinism check | done: 45/45 byte-identical (fairness log 97) |
+| light batch | running since 10:03 CST |
 | cap confirmations, cc_gittins_3d, qNEHVI 729 | running |
 | SCOPE batch | waits for the node verdict |
 | complex_q15_7 qNEHVI (alone) | last |
