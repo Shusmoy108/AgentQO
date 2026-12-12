@@ -8,7 +8,8 @@ are stopped (fairness log 90); all remaining baseline work moves to the Chameleo
 | SCOPEOptimizer seed-42 reproduction rerun, from scratch since 00:50 (fairness log 61, 63, 74) | 99385 | third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | a `RESULT {...}` line and third_party/.repro/SCOPEOptimizer_text-to-sql_42.recommendations.json; then scope_compare.py 42 |
 | memory governor (GOV_HOLD=40, GOV_KILL=20, GOV_LIMIT_MB=6144) | 16125 | third_party/.work/governor.log | stop after the SCOPE rerun ends |
 
-Node: nothing launched; waiting for the PI's "go" (Prompt B). The older Mac-batch instructions below are kept for reference.
+Node: Prompt B running since 2026-12-12 09:53 CST (tmux sessions gov, repro42/44/46, det, qn729, heavy, capq; CHAMELEON_RUNBOOK.md,
+STATUS.md). The older Mac-batch instructions below are kept for reference.
 
 ## Check status (short; never tail -f)
 

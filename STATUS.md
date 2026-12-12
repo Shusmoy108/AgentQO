@@ -1,13 +1,30 @@
-# STATUS (updated 2026-12-12 08:30 CST)
+# STATUS (updated 2026-12-12 10:00 CST)
 
-Branch baselines-icml. Details: CHAMELEON_RUNBOOK.md (node commands, prepared), fairness log 87-92, RUNNING.md.
-Steps 0-5 of the Chameleon move are done, Step 6 is prepared, **nothing is launched on the node. Waiting for "go" (Prompt B).**
+Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
+and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
 ## Running now
-- Mac: only the SCOPE seed-42 reproduction rerun (pid 99385, healthy, Iter 47+ of 100, about 0.7 GB; about 7 h left) and
-  the memory governor (pid 16125). The batch, backup loop and watcher are stopped (fairness log 90). When the rerun
-  FINISHES: scope_compare.py 42 and the PASS/PARTIAL rule of fairness log 63.
-- Node: nothing (setup and checks only).
+- Node (46 jobs at most, one per physical core, fairness log 96a): governor; SCOPE reproduction seeds 42, 44, 46 (entry
+  93); determinism runs rep1 and rep2 (entry 95), then the light batch (llmselector, agentopt, malbo; 30 slots); qn729
+  (qnehvi, qnehvi_3d, cost_aware_qnehvi on math_tiers and x3_cross_family, 2 at once); heavy (cc_gittins_3d queued pairs,
+  3); capq (the pairs capped on the Mac under background QoS: ape_k, ape_k_3d, ege_sh_3d, ege_sr_3d; 8).
+- Waiting by rule: the SCOPE batch (after the node SCOPE verdict, PASS only); the complex_q15_7 qNEHVI jobs (last, alone).
+- Mac: the SCOPE seed-42 rerun (pid 99385, additional evidence, entry 93) and the governor (pid 16125).
+- Moved before the node batch (never deleted): the Mac files of qnehvi, qnehvi_3d, cost_aware_qnehvi (28 each),
+  ConfigOptimizer and SCOPEOptimizer (45 each) -> third_party/.work/superseded/mac_<method>/ on both machines.
+
+## Prompt B milestones
+| milestone | state |
+|---|---|
+| A. node SCOPE reproduction (42, 44, 46) | running |
+| C. determinism check | running |
+| light batch | after the determinism runs |
+| cap confirmations, cc_gittins_3d, qNEHVI 729 | running |
+| SCOPE batch | waits for the node verdict |
+| complex_q15_7 qNEHVI (alone) | last |
+| analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
+| item 3 (exploratory, entry 72) | after that |
+| S4b steps 0-1 (draft, then wait) | last |
 
 ## Node inventory (Step 1)
 CHI@TACC compute_cascadelake_r (PI: c06-19; OS hostname `agentqo-test`), lease ends 2026-12-19 00:43 CT.
@@ -76,25 +93,12 @@ method on the node.
 Mismatches are different recommended plans (and their costs), in the GP/BoTorch-based methods; most likely BLAS-level
 floating point. No code changed.
 
-## Run configuration (Step 6, prepared, not launched): CHAMELEON_RUNBOOK.md, fairness log 89
-92 jobs at most (nproc - 4): light batch 88 + qNEHVI 729-plan 2 (floor(0.7 x 187 / 55)) + HEAVY/queued 2; complex_q15_7
-qNEHVI jobs last and alone (or "did not run: memory"). Node governor: no start < 20% free, kill a job > 85% RAM, kill the
-newest < 10% free. 1 CPU-hour RLIMIT_CPU, single-threaded, default priority, --secondary. Results back every 6 h and at
-milestones by scripts/baselines/sync_from_node.sh (Mac-driven, sha256-verified, never overwrites), then backup.sh.
-Queue for the node: 12 big-machine pairs (CHAMELEON_QUEUE.md) + 9 pairs capped today at background QoS on the Mac
-(default-QoS confirmation, fairness log 87, 90) + the 5 rerun-all methods above + every remaining light job.
+## Answered by the PI (2026-12-12, "go" for Prompt B): fairness log 93 (A), 94 (B), 95 (C)
 
 ## Waiting for the PI
-1. **"go" for Prompt B.**
-2. SCOPEOptimizer is not identical across machines, so all its production jobs will come from the node. Its seed-42
-   reproduction check is finishing on the Mac as asked. Should the seed-42 check also be repeated on the node (where
-   SCOPEOptimizer's results will come from) before the SCOPE family runs, or does the Mac check stand?
-3. CPU cap across machines: the methods kept from the Mac will have some jobs from each machine. Their outputs are
-   identical, but CPU seconds per job differ by machine, so a job near the 1-hour cap could be capped on one and not the
-   other. Only weak data so far: copsi complex_q15_7 s0 used 0.79x the Mac's (background-QoS) CPU time; ege_sr_3d
-   math_tiers s0 used 1,913 CPU s on the node vs 1,740 s wall on the Mac (its CPU not logged). Accept as is (machine and
-   CPU seconds are recorded per job in _jobs_host.csv / the logs), or add a rule now (e.g., a kept-method job within
-   10% of the cap on either machine is rerun on the node)?
+- Nothing now. Note (fairness log 93): the earlier SCOPE rule names PASS and PARTIAL only; I report a run that cannot
+  finish from their cache as FAIL (could not reproduce). Note (entry 96a): I run 46 jobs at once, not 92, so two jobs
+  never share a physical core (CPU-cap fairness); the qNEHVI memory limit sets the wall time either way.
 
 ## Decided (2026-12-12; fairness log 79-86)
 - cc_gittins_3d SECONDARY: read-only pass-through wrapper approved; identity test PASS (6/6 byte-identical), kept (85).
