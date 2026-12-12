@@ -1,5 +1,5 @@
 """Load-dependent cap rule (fairness log 107): per capped (method, setting) pair on the node, each seed's budgets completed,
-mean node load during its run and peak memory; flags the seeds to rerun with at most 8 jobs on the node. Read-only;
+mean node load during its run (start = birth time of its job .log, end = start + wall seconds) and peak memory; flags the seeds to rerun with at most 8 jobs on the node. Read-only;
 run on the node (needs governor.log and the job logs). Writes results/v2/B/load_cap_table.csv.
 
     python scripts/baselines/load_cap_table.py
@@ -7,6 +7,7 @@ run on the node (needs governor.log and the job logs). Writes results/v2/B/load_
 import csv
 import re
 import statistics as st
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -59,8 +60,9 @@ for p in sorted(pairs):
         log = d / f"{k[3]}.log"
         if not log.exists():
             continue
-        end = log.stat().st_mtime
-        load = [n for t, n in samples if end - wall <= t <= end]
+        start = int(subprocess.run(["stat", "-c", "%W", str(log)], capture_output=True, text=True).stdout or 0)
+        start = start or log.stat().st_mtime   # the log is created when the job starts and written once
+        load = [n for t, n in samples if start <= t <= start + wall]
         b = (sec_rows.get(k, 0) if tree == "raw_parts" else rows) if status in CAP else nrows(d / f"{k[3]}.csv")
         seeds.append([*k, tree, status, b, round(st.mean(load), 1) if load else "", peak.get("/".join(k), "<4")])
     mb = st.median([s[6] for s in seeds])
