@@ -21,14 +21,12 @@ reproduction_checks.md. Rules for every session: .claude/CLAUDE.md (local, not c
 - Node: at least 192 GB RAM (one 1,024-plan qNEHVI job at a time), 256 GB or more better.
 
 ## Waiting for the PI
-1. **SECONDARY capture for cc_gittins_3d (fairness log 82).** cc_gittins_3d runs once to its own stop and its budget rows
-   exist only at the end, so a capped job's completed budgets can be captured only with a pass-through wrapper around its
-   internal functions (no file of theirs edited; the same kind as the winner's-curse recorder of fairness log 72). Per your
-   condition this is NOT done. Allow the wrapper, or keep SECONDARY for cc_gittins_3d to "seeds 1-19 run after a capped
-   seed 0" only? (The per-budget methods qnehvi, qnehvi_3d and cost_aware_qnehvi need no wrapper: their completed budgets
-   are already flushed to the .part; only run_baselines.py, ours, changes, before the Chameleon run.)
+- Nothing.
 
-## Decided (2026-12-12; fairness log 79-84)
+## Decided (2026-12-12; fairness log 79-86)
+- cc_gittins_3d SECONDARY: read-only pass-through wrapper approved; identity test PASS (6/6 byte-identical), kept (85).
+  run_baselines.py --secondary (separate commit, 7 tests pass) keeps completed budgets of capped jobs and runs
+  PRIMARY-skipped seeds into raw_parts_secondary only; PRIMARY unchanged (86). Use --secondary on Chameleon.
 - Big-machine queue: method code unchanged; a job that does not fit the node is "did not run: memory" with its
   estimated need (80). cost_aware_qnehvi on the large tables: Chameleon (81).
 - Time cap: PRIMARY = the registered rule; SECONDARY = completed budgets of capped jobs and all 20 seeds after a capped
