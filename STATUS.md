@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 15:25 CST)
+# STATUS (updated 2026-12-12 17:25 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -20,7 +20,7 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
 | cap confirmations, cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
-| SCOPE batch | waits for the node verdict |
+| SCOPE batch | approved by the PI, running since 17:20 CT (30 slots; fairness log 110); label = node verdict (44, 46 PARTIAL; 42 pending) |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 (exploratory, entry 72) | after that |
@@ -110,7 +110,7 @@ pick; only the reported spend differs (9.65 vs 9.47, -1.9%). ConfigOptimizer cod
 picks differ (ref_free: feasible on the Mac, infeasible on the node); natural budget: same HV, different infeasible picks.
 
 ## Waiting for the PI
-1. SCOPE batch: held until your decision (the seed 42/44 verdicts follow when they end).
+- Nothing now (the seed 42 verdict follows when it ends).
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
