@@ -179,6 +179,16 @@ def exploratory(runs, bias):
     g = r10[r10.arm == "AQ-split"]
     L.append(f"| AQ-split (registered) | {len(g)} | {(g.pick != 'all_large').mean():.1%} | {g.failure.mean():.1%} | "
              f"{g.extra_cost_share.mean():.1%} | {g.extra_cost_share.median():.1%} |")
+    # E6
+    L.append("\n### E6 (exploratory): within-run selection effect, 10%, AQ-split shortlist\n\n"
+             "d_A - d_B for each shortlisted plan (all-large left out): its paired difference to all-large on the phase-A problems "
+             "it was measured on minus the same on all of B. Both come from the eval run, so no run-to-run difference enters "
+             "(equal to bias_A - bias_B row by row). Cluster bootstrap over (setting, seed), 10,000 resamples, numpy default_rng(0).\n\n"
+             "| set | plans | units | d_A - d_B [95% CI] |\n|---|---|---|---|")
+    b = bias[(bias.arm == "AQ-split") & (bias.ref == "large") & (bias.budget == 0.1) & (bias.plan != "all_large")]
+    for name, g in [("pooled, all 9 settings", b), ("pooled, without MATH-500", b[b.setting != "math500_q15_7"])] + list(b.groupby("setting")):
+        u = (g.setting + "/" + g.seed.astype(str)).to_numpy()
+        L.append(f"| {name} | {len(g)} | {len(set(u))} | {fmt_ci(cluster_ci((g.d_sel - g.d_B).to_numpy(), u, NB))} |")
     return L
 
 

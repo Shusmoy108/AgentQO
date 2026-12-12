@@ -32,4 +32,5 @@ if [ "${FROM_RAW:-0}" != 1 ]; then
 fi
 $PY scripts/baselines/analyze.py                        # metrics, HB1-HB4, figures, summary.md
 $PY scripts/split_confirmation/summarize.py            # results/split_confirmation/summary.md from raw/
+$PY scripts/split_confirmation/run_to_run.py           # exploratory: same-problem replicate agreement (confound check)
 $PY -m pytest -q tests/test_baselines_tables.py tests/test_baselines_core.py tests/test_baselines_adapters.py

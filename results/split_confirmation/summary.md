@@ -107,3 +107,21 @@ The same AQ-full runs, with the pick required to clear all-large by +tau (paired
 | AQ-full, -tau (registered rule) | 180 | 62.8% | 36.7% | 62.2% | 52.4% |
 | AQ-full, +tau (post hoc) | 180 | 38.3% | 11.1% | 80.0% | 100.0% |
 | AQ-split (registered) | 180 | 46.1% | 16.1% | 74.6% | 100.0% |
+
+### E6 (exploratory): within-run selection effect, 10%, AQ-split shortlist
+
+d_A - d_B for each shortlisted plan (all-large left out): its paired difference to all-large on the phase-A problems it was measured on minus the same on all of B. Both come from the eval run, so no run-to-run difference enters (equal to bias_A - bias_B row by row). Cluster bootstrap over (setting, seed), 10,000 resamples, numpy default_rng(0).
+
+| set | plans | units | d_A - d_B [95% CI] |
+|---|---|---|---|
+| pooled, all 9 settings | 282 | 120 | +5.05 [+4.24, +5.90] |
+| pooled, without MATH-500 | 257 | 103 | +5.11 [+4.23, +6.03] |
+| code_c15_7 | 14 | 9 | +9.59 [+6.54, +12.97] |
+| complex_q15_7 | 68 | 20 | +4.74 [+2.92, +6.65] |
+| hotpot_iso_q15_7 | 5 | 3 | +16.16 [+12.59, +20.95] |
+| hotpot_q15_7 | 20 | 13 | +8.14 [+4.62, +11.66] |
+| math500_q15_7 | 25 | 17 | +4.47 [+2.40, +6.41] |
+| math_granite | 4 | 4 | +13.53 [+11.07, +15.65] |
+| math_phi | 36 | 20 | +1.45 [+0.84, +2.06] |
+| math_q15_7 | 23 | 14 | +5.29 [+3.31, +7.14] |
+| math_tiers | 87 | 20 | +4.44 [+3.15, +5.72] |
