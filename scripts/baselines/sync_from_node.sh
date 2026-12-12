@@ -31,4 +31,5 @@ $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log 
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
 echo "$(date '+%F %T') copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
-[ "$ok" = yes ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
+[ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
+exit 0

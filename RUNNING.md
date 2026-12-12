@@ -1,18 +1,14 @@
-# Running now (since 2026-12-12 01:04; DAY mode; LIGHT jobs only, fairness log 79)
+# Running now (since 2026-12-12 08:12; the Chameleon move, fairness log 87-92)
 
-All detached (`scripts/baselines/detach.sh`: setsid + nohup + `caffeinate -i`), under `taskpolicy -b` and `nice -n 15`.
-Each PID is a process-group leader; third_party/.work/pids lists them for `scripts/baselines/mode.sh`. Rules: .claude/CLAUDE.md.
+On this Mac only the SCOPE seed-42 reproduction rerun and the memory governor run. The batch, backup loop and watcher
+are stopped (fairness log 90); all remaining baseline work moves to the Chameleon node (CHAMELEON_RUNBOOK.md, STATUS.md).
 
 | what | PID | log | done when |
 |---|---|---|---|
-| baseline batch, LIGHT jobs only (3,240; the 12 pairs of results/v2/B/raw/_big_machine_queue.txt are skipped and go to Chameleon, CHAMELEON_QUEUE.md), commit aa43a80 | 16127 | third_party/.work/run_baselines.log (`ARGV 2026-12-12T01:04:29 ...`; rows end with `cpu <s>`); results/v2/B/raw/_jobs.csv | process gone |
-| SCOPEOptimizer seed-42 reproduction rerun, from scratch since 00:50 (fairness log 61, 63, 74) | 99385 | third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | a `RESULT {...}` line and third_party/.repro/SCOPEOptimizer_text-to-sql_42.recommendations.json; about 8-20 h |
-| memory governor (GOV_HOLD=40, GOV_KILL=20, GOV_LIMIT_MB=6144) | 16125 | third_party/.work/governor.log (`ACTION` lines; also the end of STATUS.md) | runs until stopped |
-| 8-hour verified backup loop (only when /Volumes/Shusmoy is mounted) | 16129 | third_party/.work/backup_loop.log | one last backup after the batch ends |
-| watcher | 16131 | third_party/.work/watch.log (one line every 10 min) | runs until stopped |
+| SCOPEOptimizer seed-42 reproduction rerun, from scratch since 00:50 (fairness log 61, 63, 74) | 99385 | third_party/.repro/scope_SCOPEOptimizer.42.rerun.txt | a `RESULT {...}` line and third_party/.repro/SCOPEOptimizer_text-to-sql_42.recommendations.json; then scope_compare.py 42 |
+| memory governor (GOV_HOLD=40, GOV_KILL=20, GOV_LIMIT_MB=6144) | 16125 | third_party/.work/governor.log | stop after the SCOPE rerun ends |
 
-Batch command: `detach.sh third_party/.work/run_baselines.log taskpolicy -b nice -n 15 env BATCH_QOS=background third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --families llmselector agentopt malbo --jobs 6`
-Governor command: `detach.sh third_party/.work/governor.log taskpolicy -b nice -n 15 env GOV_HOLD=40 GOV_KILL=20 GOV_LIMIT_MB=6144 scripts/baselines/governor.sh`
+Node: nothing launched; waiting for the PI's "go" (Prompt B). The older Mac-batch instructions below are kept for reference.
 
 ## Check status (short; never tail -f)
 

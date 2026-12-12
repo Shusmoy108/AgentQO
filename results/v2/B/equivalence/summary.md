@@ -1,0 +1,34 @@
+| family | method | files | identical | within 1e-9 | mismatch | missing | decision |
+|---|---|---|---|---|---|---|---|
+| agentopt | ape_k | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | ape_k_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | cc_gittins | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | cc_gittins_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | cohv_ucb | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | copsi | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | cost_aware_qnehvi | 3 | 1 | 0 | 2 | 0 | rerun ALL its jobs on the node |
+| agentopt | ege_sh | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | ege_sh_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | ege_sr | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | ege_sr_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | qnehvi | 3 | 0 | 0 | 3 | 0 | rerun ALL its jobs on the node |
+| agentopt | qnehvi_3d | 3 | 0 | 0 | 3 | 0 | rerun ALL its jobs on the node |
+| agentopt | random_configurations | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | random_configurations_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | random_questions | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentopt | random_questions_3d | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentqo | agentqo | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentqo | ref_all_large | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentqo | ref_all_small | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentqo | ref_random_search | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| agentqo | ref_structural | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| llmselector | official_no_diagnoser | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| malbo | botorch_qlogehvi | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| scope | AbacusOptimizer | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| scope | BayesianOptimizer | 3 | 2 | 1 | 0 | 0 | keep Mac results; node runs the rest |
+| scope | ConfigOptimizer | 3 | 2 | 0 | 1 | 0 | rerun ALL its jobs on the node |
+| scope | LLMSelectorOptimizer | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| scope | RandomSearcher | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| scope | SCOPEOptimizer | 3 | 2 | 0 | 1 | 0 | rerun ALL its jobs on the node |
+| scope | SafeOptimizer | 3 | 3 | 0 | 0 | 0 | keep Mac results; node runs the rest |
+| split_confirmation | split_confirmation | 6 | 6 | 0 | 0 | 0 | keep Mac results; node runs the rest |

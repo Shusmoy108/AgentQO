@@ -1,27 +1,100 @@
-# STATUS (updated 2026-12-12 01:06 CST)
+# STATUS (updated 2026-12-12 08:30 CST)
 
-Branch baselines-icml. Details: RUNNING.md (PIDs, modes), CHAMELEON_QUEUE.md (the jobs that move), fairness log 73-79,
-reproduction_checks.md. Rules for every session: .claude/CLAUDE.md (local, not committed).
+Branch baselines-icml. Details: CHAMELEON_RUNBOOK.md (node commands, prepared), fairness log 87-92, RUNNING.md.
+Steps 0-5 of the Chameleon move are done, Step 6 is prepared, **nothing is launched on the node. Waiting for "go" (Prompt B).**
 
-## Running now (DAY mode, light jobs only; another development session uses this Mac overnight)
-- Batch, LIGHT jobs only (pid 16127, since 01:04; --jobs 6 gated to 2): 3,240 jobs. At background priority, 2 at a time,
-  about 2.5-3 days (about 76 CPU-hours at the old per-job speed). 3,062 jobs were done before.
-- SCOPE seed-42 reproduction rerun, from scratch since 00:50 (pid 99385, about 0.7 GB): about 8-20 h. When it FINISHES:
-  scope_compare.py 42 and the rule of fairness log 63 (PASS provisional -> seeds 44 and 46; PARTIAL -> evidence here, wait).
-- Memory governor (pid 16125): start nothing below 40% free RAM; below 20% or critical, kill the newest batch job; any
-  job above 6 GB is killed and its pair joins the Chameleon queue. SCOPE is stopped only if memory stays critical with no
-  batch job left. Every action is appended at the end of this file with the time and free RAM.
-- Backup loop (pid 16129, every 8 h, cp -RX) and watcher (pid 16131).
+## Running now
+- Mac: only the SCOPE seed-42 reproduction rerun (pid 99385, healthy, Iter 47+ of 100, about 0.7 GB; about 7 h left) and
+  the memory governor (pid 16125). The batch, backup loop and watcher are stopped (fairness log 90). When the rerun
+  FINISHES: scope_compare.py 42 and the PASS/PARTIAL rule of fairness log 63.
+- Node: nothing (setup and checks only).
 
-## Moves to Chameleon (setup 2026-12-12 06:00): CHAMELEON_QUEUE.md
-240 jobs = 12 pairs x 20 seeds, all agentopt on math_tiers, x3_cross_family, complex_q15_7:
-- qnehvi, qnehvi_3d: 45-55 GB / 35-45 GB per job at 729 plans, 100-150 GB at 1,024 (est.). CPU cap expected.
-- cc_gittins_3d (HEAVY, 7-14 GB), including all 9 wall-capped reruns. 0.4-1 CPU-hour each.
-- cost_aware_qnehvi (precaution, same qNEHVI acquisition): >= 3.6 GB, later budgets unmeasured. CPU cap likely.
-- Node: at least 192 GB RAM (one 1,024-plan qNEHVI job at a time), 256 GB or more better.
+## Node inventory (Step 1)
+CHI@TACC compute_cascadelake_r (PI: c06-19; OS hostname `agentqo-test`), lease ends 2026-12-19 00:43 CT.
+2 x Intel Xeon Gold 6240R @ 2.40GHz = 48 cores / 96 threads (nproc 96), **187 GiB RAM**, no swap, 398 GB free disk,
+Ubuntu 22.04.5, kernel 5.15.0-204, system Python 3.10.12. Installed: build-essential, python3-dev, python3-venv,
+python3-pip, tmux, rsync, htop, git (apt); uv 0.9 and CPython 3.12.1 (python-build-standalone). Logs: node ~/setup_logs/.
+No secrets on the node: public HTTPS clone, no credential helper, no key variables; model-API hosts -> 127.0.0.1/::1.
+
+## Code and transfer (Step 2)
+Node code: baselines-icml 2bf1f5032c4cb31d4a34a20f39ed3e2bcd13f805 (checked out on the node; equivalence ran at eae7d93,
+which differs only in node_smoke.sh). Since the Mac batch's commit aa43a80: host provenance, --queue-only and full mode
+in run_baselines.py, and new check/node scripts; adapters and third-party code unchanged. Later commits: STATUS, logs
+and the Mac-only sync script. Third party on the node: all 7 repos at their pinned commits,
+no tracked difference. Mac -> node, sha256 manifests made on the Mac, verified on the node, **every checksum matches**:
+
+| set | files |
+|---|---|
+| code and inputs (third_party code, SCOPE OSF data, .repro, 17 replay matrices, data/) | 57,750 |
+| results/ (replay tables, split_confirmation/tables + MANIFEST.csv, all results) | 56,604 |
+| finished raw outputs (raw_parts *.csv, no .part) | 2,981 |
+| HF cache livecodebench/execution-v2 (LLMSelector quickstart) | 12 |
+| equivalence outputs, node -> Mac | 101 |
+
+27 empty git folders and 2 symlinks recreated; 2 tracked paths of unused repos (MALBO, AgentCAP) restored from their pins
+(fairness log 90). Final delta (_jobs.csv, the 9-pair queue) goes with Prompt B; no new CSV since the transfer.
+
+## Environments (Step 3): results/v2/B/env/ (mac_*.txt, node_*.txt)
+Python 3.12.1 in all six venvs on both machines; every package at the Mac's exact version. Differences: torch is the
+Linux +cpu build of the same version (main, agentopt, malbo: 2.15.0+cpu; scope: 2.6.0+cpu); llmselector and atlas
+identical. BLAS: Apple Accelerate (Mac) vs OpenBLAS 0.3.34 (node). The Mac's live malbo venv has python-dotenv 1.2.4,
+missing from results/v2/B/envs/malbo.txt (node copies the live venv).
+
+## Smoke tests (Step 4): results/v2/B/node_checks/summary.txt
+
+| check | Mac | node |
+|---|---|---|
+| repo tests (same commit) | 310 passed, 1 skipped | 309 passed, 1 skipped, **1 failed**: test_cache.py::test_thread_pool_speedup (wall-clock 32-thread speedup 10.1x < 15x; online labeler, unused offline; not edited) |
+| agentopt tests | 432 passed | 432 passed |
+| CC-Gittins vs paper (within 0.01) | PASS | PASS, numbers identical to the Mac |
+| SCOPE RandomSearcher seed 42 | 10/10 identical | 10/10 identical |
+| LLMSelector quickstart | 0.954167 | 0.954167, same allocation |
+| cc_gittins_3d SECONDARY identity | PASS 6/6 | PASS 6/6 (and = the Mac's batch files) |
+| API call from the node | - | fails loudly (connection refused) |
+
+The known false positive of test_v2_driver.py (fairness log 47) did not fire at this commit (hash-dependent).
+
+## Cross-machine equivalence (Step 5): results/v2/B/equivalence/ (sample.csv fixed before any node run; compare.csv)
+84 jobs, 99 files: 88 byte-identical, 1 within 1e-9, 10 mismatch. Rule (fairness log 88): any mismatch -> all jobs of that
+method on the node.
+
+| method | sampled files | identical | within 1e-9 | mismatch | decision |
+|---|---|---|---|---|---|
+| agentopt ape_k, ape_k_3d, cc_gittins, cc_gittins_3d, cohv_ucb, copsi, ege_sh, ege_sh_3d, ege_sr, ege_sr_3d, random_configurations(_3d), random_questions(_3d) | 3 each | 3 each | 0 | 0 | keep Mac results; node runs the rest |
+| llmselector official_no_diagnoser | 3 | 3 | 0 | 0 | keep Mac; node runs the rest |
+| malbo botorch_qlogehvi | 3 | 3 | 0 | 0 | keep Mac; node runs the rest |
+| scope AbacusOptimizer, LLMSelectorOptimizer, RandomSearcher, SafeOptimizer | 3 each | 3 each | 0 | 0 | keep Mac; node runs the rest |
+| scope BayesianOptimizer | 3 | 2 | 1 (2.8e-14) | 0 | keep Mac; node runs the rest |
+| AgentQO + 4 references | 3 each | 3 each | 0 | 0 | keep Mac |
+| split confirmation (AQ-full, AQ-split) | 6 | 6 | 0 | 0 | keep Mac |
+| **agentopt qnehvi** | 3 | 0 | 0 | 3 | **all jobs on the node** (28 Mac files superseded) |
+| **agentopt qnehvi_3d** | 3 | 0 | 0 | 3 | **all jobs on the node** (28 superseded) |
+| **agentopt cost_aware_qnehvi** | 3 | 1 | 0 | 2 | **all jobs on the node** (28 superseded) |
+| **scope ConfigOptimizer** | 3 | 2 | 0 | 1 | **all jobs on the node** (45 superseded) |
+| **scope SCOPEOptimizer** | 3 | 2 | 0 | 1 | **all jobs on the node** (45 superseded) |
+
+Mismatches are different recommended plans (and their costs), in the GP/BoTorch-based methods; most likely BLAS-level
+floating point. No code changed.
+
+## Run configuration (Step 6, prepared, not launched): CHAMELEON_RUNBOOK.md, fairness log 89
+92 jobs at most (nproc - 4): light batch 88 + qNEHVI 729-plan 2 (floor(0.7 x 187 / 55)) + HEAVY/queued 2; complex_q15_7
+qNEHVI jobs last and alone (or "did not run: memory"). Node governor: no start < 20% free, kill a job > 85% RAM, kill the
+newest < 10% free. 1 CPU-hour RLIMIT_CPU, single-threaded, default priority, --secondary. Results back every 6 h and at
+milestones by scripts/baselines/sync_from_node.sh (Mac-driven, sha256-verified, never overwrites), then backup.sh.
+Queue for the node: 12 big-machine pairs (CHAMELEON_QUEUE.md) + 9 pairs capped today at background QoS on the Mac
+(default-QoS confirmation, fairness log 87, 90) + the 5 rerun-all methods above + every remaining light job.
 
 ## Waiting for the PI
-- Nothing.
+1. **"go" for Prompt B.**
+2. SCOPEOptimizer is not identical across machines, so all its production jobs will come from the node. Its seed-42
+   reproduction check is finishing on the Mac as asked. Should the seed-42 check also be repeated on the node (where
+   SCOPEOptimizer's results will come from) before the SCOPE family runs, or does the Mac check stand?
+3. CPU cap across machines: the methods kept from the Mac will have some jobs from each machine. Their outputs are
+   identical, but CPU seconds per job differ by machine, so a job near the 1-hour cap could be capped on one and not the
+   other. Only weak data so far: copsi complex_q15_7 s0 used 0.79x the Mac's (background-QoS) CPU time; ege_sr_3d
+   math_tiers s0 used 1,913 CPU s on the node vs 1,740 s wall on the Mac (its CPU not logged). Accept as is (machine and
+   CPU seconds are recorded per job in _jobs_host.csv / the logs), or add a rule now (e.g., a kept-method job within
+   10% of the cap on either machine is rerun on the node)?
 
 ## Decided (2026-12-12; fairness log 79-86)
 - cc_gittins_3d SECONDARY: read-only pass-through wrapper approved; identity test PASS (6/6 byte-identical), kept (85).
