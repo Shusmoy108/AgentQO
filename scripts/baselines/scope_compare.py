@@ -4,7 +4,7 @@ The pinned run.py builds "SCOPEOptimizer" in mode scope++ (batch_experiments.py:
 compare is SCOPEOptimizer++_text-to-sql_<seed>.json. Read-only.
 
     python3 scripts/baselines/scope_compare.py 42 [RECS_DIR]   # RECS_DIR: where the run's recommendations JSON is
-                                                               # (default third_party/.repro; the node's: .repro_node/scope)
+                                                               # (default third_party/.repro; the node's: .repro_node/scope/.repro)
 """
 import json
 import sys

@@ -28,7 +28,7 @@ for m in agentopt/qnehvi agentopt/qnehvi_3d agentopt/cost_aware_qnehvi scope/Con
 tmux new -d -s gov 'scripts/baselines/node_governor.sh'          # hold < 20% free; kill a job > 85% RAM; newest < 10%
 P=third_party/.venvs/main/bin/python; R="$P scripts/baselines/run_baselines.py --secondary"
 # A. SCOPE reproduction (3 slots, entry 93)
-for s in 42 44 46; do D=third_party/.repro_node/scope/s$s; mkdir -p $D/.repro; cp -a third_party/SCOPE_osf/x $D/x
+for s in 42 44 46; do D=third_party/.repro_node/scope/s$s; mkdir -p $D third_party/.repro_node/scope/.repro; cp -a third_party/SCOPE_osf/x $D/x
   tmux new -d -s repro$s "cd $D/x && PYTHONPATH=$HOME/AgentQO/third_party/SCOPE $HOME/AgentQO/third_party/.venvs/scope/bin/python \
     $HOME/AgentQO/scripts/baselines/scope_repro.py SCOPEOptimizer $s > ../../scope_SCOPEOptimizer.$s.txt 2>&1"; done
 # C. determinism (15 slots, ~10 min), then the light batch takes its 30 slots
