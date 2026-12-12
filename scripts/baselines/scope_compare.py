@@ -3,7 +3,8 @@
 The pinned run.py builds "SCOPEOptimizer" in mode scope++ (batch_experiments.py:199, 222-223), so the published file to
 compare is SCOPEOptimizer++_text-to-sql_<seed>.json. Read-only.
 
-    python3 scripts/baselines/scope_compare.py 42
+    python3 scripts/baselines/scope_compare.py 42 [RECS_DIR]   # RECS_DIR: where the run's recommendations JSON is
+                                                               # (default third_party/.repro; the node's: .repro_node/scope)
 """
 import json
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 
 T = Path(__file__).resolve().parents[2] / "third_party"
 seed = int(sys.argv[1])
-got = json.loads((T / f".repro/SCOPEOptimizer_text-to-sql_{seed}.recommendations.json").read_text())["recommendations"]
+got = json.loads(((Path(sys.argv[2]) if len(sys.argv) > 2 else T / ".repro") / f"SCOPEOptimizer_text-to-sql_{seed}.recommendations.json").read_text())["recommendations"]
 pub = json.loads((T / f"SCOPE_osf/x/workspace/SCOPEOptimizer++_text-to-sql_{seed}.json").read_text())["recommendations"]
 pairs = list(zip(got, pub))
 same = sum(a == b for a, b in pairs)

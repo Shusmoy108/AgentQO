@@ -1,4 +1,4 @@
-# Chameleon runbook (prepared 2026-12-12; nothing launched until the PI's "go" for Prompt B)
+# Chameleon runbook (prepared 2026-12-12; Prompt B launched after the PI's "go", fairness log 93-96)
 
 Node: CHI@TACC compute_cascadelake_r (PI: node c06-19; the OS hostname is `agentqo-test`), lease ends 2026-12-19 00:43 CT.
 2 x Intel Xeon Gold 6240R @ 2.40GHz (48 cores, 96 threads), 187 GiB RAM, no swap, 398 GB free disk, Ubuntu 22.04.5,
@@ -15,32 +15,44 @@ echo full > third_party/.work/mode                    # batch slots = --jobs
 
 Model-API hosts also resolve to 127.0.0.1 (/etc/hosts, setup_logs/hosts_block.log), so an API call fails loudly.
 
-## Sessions (tmux, one per task; logs to files only; never stream them)
+## Sessions (tmux, one per task; logs to files only; never stream them) — Prompt B layout (fairness log 93-96)
 
-Parallelism: at most nproc - 4 = 92 jobs on the node in total, across all sessions. Every job: 1 CPU-hour RLIMIT_CPU,
-single-threaded, default priority (a cap is final), `--secondary` (fairness log 82, 86; the cc_gittins_3d trace of 85
-only because its identity test passed on the node too, STATUS.md).
+At most 46 jobs at once on the node (48 physical cores, one job per core; fairness log 96a). Every batch job: 1 CPU-hour
+RLIMIT_CPU, single-threaded, default priority (a cap is final, counted from the node only, entry 94), `--secondary`
+(entries 82, 85, 86).
 
 ```bash
-tmux new -d -s gov   'scripts/baselines/node_governor.sh'          # hold < 20% free; kill a job > 85% RAM; newest < 10%
-R="third_party/.venvs/main/bin/python scripts/baselines/run_baselines.py --secondary"
-# 1. the light remaining batch (pairs of _big_machine_queue.txt excluded automatically)
-tmux new -d -s batch "$R --families llmselector agentopt malbo --jobs 88 >> third_party/.work/run_baselines.log 2>&1"
-# 2. qnehvi / qnehvi_3d / cost_aware_qnehvi on the 729-plan tables: 30-55 GB each, at most floor(0.7 x 187 / 55) = 2 at once
+# 0. before any batch job: the 5 rerun-all methods' Mac files to superseded (entry 96c), on the node AND the Mac
+for m in agentopt/qnehvi agentopt/qnehvi_3d agentopt/cost_aware_qnehvi scope/ConfigOptimizer scope/SCOPEOptimizer; do
+  d=third_party/.work/superseded/mac_${m#*/}/raw_parts/${m%/*}; mkdir -p $d && mv third_party/.work/raw_parts/$m $d/; done
+tmux new -d -s gov 'scripts/baselines/node_governor.sh'          # hold < 20% free; kill a job > 85% RAM; newest < 10%
+P=third_party/.venvs/main/bin/python; R="$P scripts/baselines/run_baselines.py --secondary"
+# A. SCOPE reproduction (3 slots, entry 93)
+for s in 42 44 46; do D=third_party/.repro_node/scope/s$s; mkdir -p $D/.repro; cp -a third_party/SCOPE_osf/x $D/x
+  tmux new -d -s repro$s "cd $D/x && PYTHONPATH=$HOME/AgentQO/third_party/SCOPE $HOME/AgentQO/third_party/.venvs/scope/bin/python \
+    $HOME/AgentQO/scripts/baselines/scope_repro.py SCOPEOptimizer $s > ../../scope_SCOPEOptimizer.$s.txt 2>&1"; done
+# C. determinism (15 slots, ~10 min), then the light batch takes its 30 slots
+tmux new -d -s det "$P scripts/baselines/determinism_check.py run rep1 --jobs 15 > third_party/.work/determinism_rep1.log 2>&1; \
+  $P scripts/baselines/determinism_check.py run rep2 --jobs 15 > third_party/.work/determinism_rep2.log 2>&1; \
+  $R --families llmselector agentopt malbo --jobs 30 >> third_party/.work/run_baselines.log 2>&1"
+# qNEHVI on the 729-plan tables: 30-55 GB each, at most floor(0.7 x 187 / 55) = 2 at once
 tmux new -d -s qn729 "$R --queue-only --families agentopt --only agentopt:qnehvi agentopt:qnehvi_3d agentopt:cost_aware_qnehvi \
   --settings math_tiers x3_cross_family --jobs 2 >> third_party/.work/run_baselines_qn729.log 2>&1"
-# 3. HEAVY cc_gittins_3d (7-14 GB) and the 7 pairs capped at background QoS on the Mac (fairness log 87): queued pairs only
-tmux new -d -s heavy "$R --queue-only --families agentopt --only agentopt:cc_gittins_3d agentopt:ape_k agentopt:ape_k_3d \
-  agentopt:ege_sh_3d agentopt:ege_sr_3d --jobs 2 >> third_party/.work/run_baselines_heavy.log 2>&1"
-# 4. LAST, ALONE (nothing else on the node, fairness log 80, 84): qnehvi and qnehvi_3d on complex_q15_7 (90-150 GB est.),
-#    then cost_aware_qnehvi on complex_q15_7. Over the node's RAM -> "did not run: memory" with its estimated need.
-tmux new -d -s qn1024 "$R --queue-only --families agentopt --only agentopt:qnehvi agentopt:qnehvi_3d agentopt:cost_aware_qnehvi \
-  --settings complex_q15_7 --jobs 1 >> third_party/.work/run_baselines_qn1024.log 2>&1"
+# HEAVY cc_gittins_3d (7-14 GB): queued pairs only, 3 at once
+tmux new -d -s heavy "$R --queue-only --families agentopt --only agentopt:cc_gittins_3d --jobs 3 >> third_party/.work/run_baselines_heavy.log 2>&1"
+# cap confirmations (entries 87, 89, 94): the pairs capped on the Mac under background QoS, 8 at once
+tmux new -d -s capq "$R --queue-only --families agentopt --only agentopt:ape_k agentopt:ape_k_3d agentopt:ege_sh_3d agentopt:ege_sr_3d \
+  --jobs 8 >> third_party/.work/run_baselines_capq.log 2>&1"
+# AFTER the node SCOPE verdict (entry 93; PASS only, else wait for the PI): the SCOPE batch, in the slots then free
+#   $R --families scope --jobs <46 minus running> >> third_party/.work/run_baselines_scope.log 2>&1
+# LAST, ALONE (nothing else on the node): qnehvi, qnehvi_3d, then cost_aware_qnehvi on complex_q15_7, one at a time.
+#   Over the node's RAM -> "did not run: memory" with its estimated need (entries 80, 84).
+#   $R --queue-only --families agentopt --only agentopt:qnehvi agentopt:qnehvi_3d agentopt:cost_aware_qnehvi \
+#      --settings complex_q15_7 --jobs 1 >> third_party/.work/run_baselines_qn1024.log 2>&1
 ```
 
---queue-only (runner) runs only the pairs of _big_machine_queue.txt and session 1 skips exactly those, so no job is
-started by two sessions. Slots: 88 + 2 + 2 = 92. Session 4 runs only when sessions 1-3 have ended. A method that failed the equivalence check (STATUS.md) has its Mac
-files moved (never deleted) to third_party/.work/superseded/mac_<method>/ on the node and on the Mac BEFORE session 1.
+--queue-only runs only the pairs of _big_machine_queue.txt and the batch skips exactly those, so no job is started by
+two sessions. A later seed waits for its pair's seed 0 (entry 96b).
 
 ## Results back to the Mac (every 6 hours and at every milestone)
 

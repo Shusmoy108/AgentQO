@@ -202,12 +202,26 @@ def main():
                 csv.writer(fh).writerows(rows)
         return max(len(rows) - 1, 0)
 
+    def s0_of(fam, m, s, key):   # "s3" -> "s0", "s3_e0.05" -> "s0_e0.05"
+        return (fam, m, s, "s0" + key[len(key.split("_")[0]):])
+
     def one(job):
+        try:
+            run_one(job)
+        finally:
+            with lock:
+                pending_s0.discard(job[:4])
+
+    def run_one(job):
         fam, m, s, key, argv = job
         out = PARTS / fam / m / s / f"{key}.csv"
         sec_out = SEC / fam / m / s / f"{key}.csv"
         if out.exists() or job[:4] in capped_jobs or job[:3] in alone() or (a.queue_only and job[:3] not in queued()):
             return
+        # A later seed waits until its seed 0 has a final status in this run, so a seed 0 that hits the cap still stops it
+        # (with many slots on few pairs, seed 1 could otherwise start beside seed 0; fairness log 96).
+        while s0_of(fam, m, s, key) != job[:4] and s0_of(fam, m, s, key) in pending_s0:
+            time.sleep(5)
         status, t0, cpu = "ok", time.time(), ""
         primary_skip = (fam, m, s) in capped and not (key == "s0" or key.startswith("s0_"))
         if primary_skip and (not a.secondary or sec_out.exists()):
@@ -286,8 +300,10 @@ def main():
             host_row(fam, m, s, key, status)
             print(fam, m, s, key, status, round(time.time() - t0, 1), f"cpu {cpu}", flush=True)
 
+    todo = [j for j in jobs(a.families, a.seeds, a.settings) if not a.only or f"{j[0]}:{j[1]}" in a.only]
+    pending_s0 = {j[:4] for j in todo if j[3] == "s0" or j[3].startswith("s0_")}
     with ThreadPoolExecutor(a.jobs) as ex:
-        list(ex.map(one, [j for j in jobs(a.families, a.seeds, a.settings) if not a.only or f"{j[0]}:{j[1]}" in a.only]))
+        list(ex.map(one, todo))
 
 
 if __name__ == "__main__":

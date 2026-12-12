@@ -103,3 +103,12 @@ def test_queue_only(tmp_path, monkeypatch):
     rows = load(tmp_path, monkeypatch, [("ok", OK), ("skipme", OK)], alone="f:skipme:set  # x\n",
                 argv=("--jobs", "2", "--queue-only"))
     assert set(rows) == {"skipme"} and rows["skipme"]["status"] == "ok"
+
+
+def test_later_seed_waits_for_seed0_cap(tmp_path, monkeypatch):
+    # 2 slots, seed 0 busy until the cap: seed 1 must not start beside it, and is then skipped (PRIMARY)
+    monkeypatch.delenv("BATCH_QOS", raising=False)
+    rows = load(tmp_path, monkeypatch, [("busy", BUSY, "s0"), ("busy", OK, "s1")])
+    assert rows["busy"]["status"] == "time cap"
+    assert rows["busys1"]["status"] == "skipped after seed 0 hit the cap"
+    assert not (tmp_path / "parts/f/busy/set/s1.csv").exists()
