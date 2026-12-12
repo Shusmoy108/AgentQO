@@ -179,6 +179,7 @@ def main():
     hw = csv.writer(hlog)
     if host_new:
         hw.writerow(["family", "method", "setting", "job", "status", "host", "cpu_model", "ram_gib", "nproc", "commit"])
+        hlog.flush()   # at once: runners started together otherwise flush it after other rows (fairness log 104)
 
     def host_row(fam, m, s, key, status):   # called under lock, next to every _jobs.csv row
         hw.writerow([fam, m, s, key, status, hi["host"], hi["cpu_model"], hi["ram_gib"], hi["nproc"], head])
