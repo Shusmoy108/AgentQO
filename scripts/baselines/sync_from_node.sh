@@ -17,7 +17,7 @@ T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_pa
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
 $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence \
-    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope -name "*.recommendations.json" 2>/dev/null; } | sort |
+    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
 # job logs grow while jobs run: snapshot them AFTER the manifest (so every listed file has its row), copy the snapshot
 $SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/exploratory_cap4h &&
@@ -41,11 +41,19 @@ while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_j
   if [ "$(shasum -a 256 "$d" | cut -d' ' -f1)" = "$h" ]; then echo "$d: OK" >> "$T/snap_verify.txt"; else echo "$d: FAILED" >> "$T/snap_verify.txt"; snap_ok=NO; fi
 done < "$T/snap.sha256"
 $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
-$SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
+$SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt scope_cfg/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
 python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || echo "MAC AUDIT FAILED"   # same rule on the Mac copies
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
 [ "$snap_ok" = yes ] || ok=NO
 echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256"); job logs $(grep -c ': OK$' "$T/snap_verify.txt")/$(wc -l < "$T/snap.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
-[ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
+memfree=$(memory_pressure 2>/dev/null | awk '/free percentage/{gsub("%","",$NF); print $NF+0}'); press=$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)
+if [ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ]; then
+  if [ "${memfree:-0}" -gt 30 ] && [ "${press:-0}" = 1 ]; then taskpolicy -b nice -n 15 scripts/baselines/backup.sh
+  else echo "$(date '+%F %T') backup SKIPPED: Mac free memory ${memfree:-?}%, pressure level ${press:-?} (needs > 30% and normal = 1); retry at the next sync" | tee -a third_party/.work/transfer/sync.log; fi
+fi
+# at least one complete, verified backup every 24 h (PI rule): newest backup folder with a MANIFEST.sha256, not marked INCOMPLETE
+last=$(ls -td /Volumes/Shusmoy/AgentQO/baselines_backup_* 2>/dev/null | grep -v INCOMPLETE | while read -r b; do [ -f "$b/MANIFEST.sha256" ] && { echo "$b"; break; }; done)
+age=$(( ( $(date +%s) - $(stat -f %m "${last:-/nonexistent}" 2>/dev/null || echo 0) ) / 3600 ))
+[ "$age" -ge 24 ] && echo "- BACKUP WARNING $(date '+%F %T'): no complete verified backup for ${age} h (last: ${last:-none})." | tee -a STATUS.md
 exit 0
