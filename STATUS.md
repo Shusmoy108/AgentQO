@@ -122,7 +122,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-12 13:48 CT.
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 00:34 CT (17,577 files; SECONDARY, node logs and .repro_node from the next backup on, fairness log 117).
 
 ## Waiting for the PI
 - Nothing now.

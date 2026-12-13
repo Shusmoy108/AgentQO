@@ -11,6 +11,8 @@ cp -RX third_party/.work/raw_parts "$B/third_party/.work/"; cp -X third_party/.w
 cp -RX third_party/.repro "$B/third_party/"; cp -RX results/v2/B "$B/results/v2/"
 [ -d third_party/.work/quarantine ] && cp -RX third_party/.work/quarantine "$B/third_party/.work/"
 [ -d third_party/.work/superseded ] && cp -RX third_party/.work/superseded "$B/third_party/.work/"
+for d in third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h third_party/.work/node_logs; do [ -d $d ] && cp -RX $d "$B/third_party/.work/"; done
+[ -d third_party/.repro_node ] && cp -RX third_party/.repro_node "$B/third_party/"
 # files can change while the batch runs: checksum the copy, then verify the copy against it
 (cd "$B" && find . -type f ! -name '._*' ! -name .DS_Store ! -name MANIFEST.sha256 -print0 | sort -z | xargs -0 shasum -a 256 > MANIFEST.sha256 && shasum -a 256 -c MANIFEST.sha256 > /dev/null)
 echo "$(date +%T) VERIFIED $B $(wc -l < "$B/MANIFEST.sha256") files"
