@@ -1,7 +1,7 @@
-# S4b: plan search with latsim placement (v1, FINAL TEXT FOR APPROVAL, NOT TAGGED)
+# S4b: plan search with latsim placement (v1, REGISTERED)
 
-Status: PI decisions of 2026-12-13 applied (arm L, scoring, search latency, truth). Not tagged, nothing run. After
-approval: tag `prereg-s4b-v1`, push, run via detach.sh at nice 10 after item 3, back up, commit, report.
+Status: approved by the PI 2026-12-13 (with the distinct-cell rule and the load note); tagged `prereg-s4b-v1` before any
+S4b code or run. Runs via detach.sh at nice 10 after item 3; back up, commit, report.
 
 ## Background
 
@@ -52,25 +52,31 @@ Tie rule (as S4): per cell (setting x load x budget), the paired difference over
   (results/latsim/REPORT.md). So about 66-75% of the PRIMARY latency truth is simulated.
 - Budgets 1, 2, 5, 10, 20% of the plan space, minimum 4 plans (64 plans: 4, 4, 4, 6, 13; 32 plans: 4, 4, 4, 4, 6).
   Seeds 0-29, numpy default_rng(seed), the same seed for every arm.
-- 60 cells (4 settings x 3 loads x 5 budgets), counted as S4 counted its cells. Budgets that round to the same B give
-  identical runs and scores: 27 of the 60 cells duplicate another cell (reported alongside). The runs are also
-  identical across loads (the search latency is K = 16); only their scoring differs.
+- Cells: one per DISTINCT (setting, load, B). Budgets that round to the same B give identical runs and scores and are
+  merged into one cell: 3 distinct B on each math setting (4, 6, 13), 2 on hotpot_q15_7 (4, 6), so 11 cells per load
+  and 33 cells in all. These 33 cells are the verdict basis. The 60-cell count (4 settings x 3 loads x 5 budgets) is
+  reported alongside, labeled "S4-style count, includes duplicates, for comparability only".
 
 ## Hypotheses and decision rules
 
-- **PRIMARY (S4b): L vs P**, PRIMARY truth. HOLDS if L has more wins than losses AND a two-sided exact sign test on the
-  non-tied cells gives p < 0.05. Otherwise NOT HELD.
-- **Secondary: L vs J**, same rule.
-- W/T/L reported for L vs P and for L vs J in every analysis, not only the verdicts.
+- **PRIMARY (S4b): L vs P**, PRIMARY truth, over the 33 distinct cells. HOLDS if L has more wins than losses AND a
+  two-sided exact sign test on the non-tied distinct cells gives p < 0.05. Otherwise NOT HELD.
+- **Secondary: L vs J**, same rule, same 33 distinct cells.
+- Every sign test (primary and secondary) uses distinct cells only. W/T/L over the distinct cells is reported for L vs P
+  and for L vs J in every analysis, with the 60-cell W/T/L alongside ("S4-style count, includes duplicates, for
+  comparability only") and the W/T/L per setting.
 - Secondary, timed only: the same fronts (each arm's scored points) restricted to the (plan, placement) points X1b
   timed at that K, with the reference hv3 over the timed points only; same comparisons and rule, reported. For each arm
   and cell: the fraction of its front (its non-dominated scored points under the PRIMARY truth) that X1b timed.
 - Secondary, labeled "not independent of the exploratory result": L vs P and L vs J on ALL data, the 11 registered
   settings at K = 16 with S4's latency truth (X1 + X1_vmB measured where timed, else latsim frozen), plus the PRIMARY
-  data.
+  data; distinct cells as above (one per unique (setting, load, B)).
 
 ## Stated in advance
 
+- Cells at different loads (K = 4, 8, 32) score the same search runs, so they are not independent; the sign test over
+  cells is therefore approximate, and the verdict should be read together with the per-setting W/T/L, which we also
+  report.
 - Most cells may be ties (32 of 55 in the redesign). The searches are nearly deterministic on 32/64-plan spaces
   (50-generation archives cover the space), so CIs are near 0 and tau decides most cells.
 - The searches use latsim frozen and most of the PRIMARY truth is latsim rev1; agreement between the two versions can
