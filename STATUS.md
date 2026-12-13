@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 17:25 CST)
+# STATUS (updated 2026-12-12 18:35 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -16,11 +16,11 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 ## Prompt B milestones
 | milestone | state |
 |---|---|
-| A. node SCOPE reproduction (42, 44, 46) | 46 done (below); 42, 44 running |
+| A. node SCOPE reproduction (42, 44, 46) | done: PARTIAL (42 identical 101/101; 44 identical 65, 46 identical 10, then cache gaps); fairness log 112 |
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
 | cap confirmations, cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
-| SCOPE batch | approved by the PI, running since 17:20 CT (30 slots; fairness log 110); label = node verdict (44, 46 PARTIAL; 42 pending) |
+| SCOPE batch | approved by the PI, running since 17:20 CT (30 slots; fairness log 110); label = node verdict PARTIAL (fairness log 112) |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 (exploratory, entry 72) | after that |
@@ -96,13 +96,17 @@ floating point. No code changed.
 
 ## Answered by the PI (2026-12-12, "go" for Prompt B): fairness log 93 (A), 94 (B), 95 (C)
 
-## Node SCOPE reproduction, interim (fairness log 93, 98, 99)
-- Seed 46 (node): **PARTIAL: identical for the first 10 recommendations; diverged at step 11 (numerical, consistent with
-  entry 97); continuation impossible offline because the authors' cache lacks the needed config.** The 11th has the same
-  config at timestep 4,589 vs 5,057 published; the run then needs {gemini-2.5-flash-lite, gemini-2.5-flash-lite,
-  gemini-3-flash, gemma-3-12b} on 32 queries (NOT IN CACHE). 11 recommendations vs 89 published, so no final best-feasible
-  comparison is possible. Repeatable: the first attempt stopped at the same point.
-- Seeds 42 and 44 still running; all three verdicts with evidence follow when they end. The SCOPE batch stays held.
+## SCOPE reproduction verdicts (fairness log 111, 112; results/v2/B/reproduction_checks.md)
+| seed | machine | identical in order | stops | best truly feasible cost |
+|---|---|---|---|---|
+| 42 | node | 101 of 101 | finished | 0.00076945024 = published |
+| 44 | node | first 65, no difference | step 66: config not in their cache | n/a (does not complete; published run has 101) |
+| 46 | node | first 10; 11th same config, timestep 4,589 vs 5,057 | step 11: config not in their cache | n/a (does not complete; published 89) |
+| 42 | Mac | 101 of 101 | finished | 0.00076945024 = published |
+
+Node verdict (governs): **PARTIAL**: seed 42 identical; seeds 44 and 46 identical for the first 65 and 10 recommendations,
+diverged at steps 66 and 11 (numerical, consistent with entry 97); continuation impossible offline because the authors'
+cache lacks the needed config. Label of every SCOPE-repo result.
 
 ## SCOPE Mac vs node, equivalence sample (fairness log 100; results/v2/B/equivalence/scope_mac_vs_node.csv)
 21 jobs x 10 budget rows: 200 of 210 rows identical in HV and pick. SCOPEOptimizer math_tiers: same recommendations, HV and
@@ -110,7 +114,7 @@ pick; only the reported spend differs (9.65 vs 9.47, -1.9%). ConfigOptimizer cod
 picks differ (ref_free: feasible on the Mac, infeasible on the node); natural budget: same HV, different infeasible picks.
 
 ## Waiting for the PI
-- Nothing now (the seed 42 verdict follows when it ends).
+- Nothing now.
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
