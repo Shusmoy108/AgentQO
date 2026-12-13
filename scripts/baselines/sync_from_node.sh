@@ -17,7 +17,8 @@ T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_pa
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
 $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence \
-    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null; } | sort |
+    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null;
+    find results/split_confirmation/exploratory/baseline_cells -name "*.json" 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
 # job logs grow while jobs run: snapshot them AFTER the manifest (so every listed file has its row), copy the snapshot
 $SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/exploratory_cap4h &&
@@ -42,6 +43,7 @@ while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_j
 done < "$T/snap.sha256"
 $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 $SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt scope_cfg/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
+$SSH "$N" 'cd AgentQO && find results/split_confirmation/exploratory/baseline_cells third_party/.work/baseline_record*.log -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || echo "MAC AUDIT FAILED"   # same rule on the Mac copies
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi

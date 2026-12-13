@@ -2,7 +2,7 @@
 # node_governor.sh  Memory governor for the Chameleon node (Linux; PI rules 2026-12-12, fairness log 89). One check every
 # 30 s, one line per check in third_party/.work/governor.log. Free = MemAvailable / MemTotal (no swap on the node).
 #  free < GOV_HOLD (20%)                 -> hold new batch starts (third_party/.work/governor_hold) until free >= 20%
-#  free < GOV_KILL (10%)                 -> kill the newest batch job: "memory-killed (pressure), rerun later"
+#  free < GOV_KILL (10%)                 -> kill the newest exploratory recorder job, else the newest batch job: "memory-killed (pressure), rerun later"
 #  one job's RSS > GOV_JOB_PCT (85%) of RAM -> kill it: "memory-killed: above 85% of node RAM"
 # A killed job leaves no CSV, so the next runner pass reruns it (reason logged first). Every action goes to the fairness
 # log and STATUS.md on the node (copied to the Mac with the results). Never SIGSTOP: SIGTERM, then SIGKILL after 10 s.
@@ -18,7 +18,9 @@ note() {
   echo "$(now) ACTION $1" >> $W/governor.log
 }
 free_pct() { awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int(100*a/t)}' /proc/meminfo; }
-jobs_newest_first() { ps -eo pid=,etimes=,rss=,args= | awk '/agentqo\.baselines\.adapters/ && /--out/ && !/awk/ {print $2, $1, $3, $NF}' | sort -n; }
+jobs_newest_first() { ps -eo pid=,etimes=,rss=,args= | awk '/agentqo\.baselines\.adapters|baseline_record\.py/ && /--out/ && !/awk/ {print $2, $1, $3, $NF}' | sort -n; }
+# exploratory recorder jobs (fairness log 119) go first under pressure, newest first; then the batch, newest first
+kill_order() { jobs_newest_first | grep baseline_cells; jobs_newest_first | grep -v baseline_cells; }
 kill_job() {  # pid out status free
   local key=${2%.part}; echo "$3" > "$key.killed"
   kill -TERM "$1" 2>/dev/null; sleep 10; kill -KILL "$1" 2>/dev/null
@@ -34,7 +36,7 @@ while true; do
   echo "$line" >> $W/governor.log
   if [ "$f" -lt "$GOV_KILL" ]; then
     touch $HOLD
-    read -r e p rss o <<< "$(jobs_newest_first | head -1)"
+    read -r e p rss o <<< "$(kill_order | head -1)"
     [ -n "$p" ] && kill_job "$p" "$o" "memory-killed (pressure), rerun later" "$f"
   elif [ "$f" -lt "$GOV_HOLD" ]; then
     [ -f $HOLD ] || echo "$(now) hold on (free=${f}%)" >> $W/governor.log; touch $HOLD

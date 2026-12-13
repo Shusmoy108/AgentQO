@@ -43,14 +43,30 @@ def jobs(families):
     return sorted(set(out), key=lambda j: (j[3], j[0], j[2], j[4] or ""))
 
 
-def run(job):
+HOLD = WORK / "governor_hold"
+
+
+def free_pct():
+    m = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+    return 100 * int(m["MemAvailable"].split()[0]) / int(m["MemTotal"].split()[0])
+
+
+def wait_for_memory(min_free):
+    """Node only (fairness log 119): start nothing while the governor holds or free RAM is under min_free %."""
+    while min_free and (HOLD.exists() or free_pct() < min_free):
+        time.sleep(30)
+
+
+def run(job, min_free=0):
     fam, m, s, seed, e = job
     dst = OUT / f"{fam}_{m}" / (f"{s}_s{seed}" + (f"_e{e}" if e else "") + ".json")
     if dst.exists():
         return job, "skip", 0.0
+    wait_for_memory(min_free)
     dst.parent.mkdir(parents=True, exist_ok=True)
+    # --out last: the node governor reads the job's output path from the last argument
     argv = [str(V / fam / "bin" / "python"), str(ROOT / "scripts/split_confirmation/baseline_record.py"), fam, m,
-            str(WORK / "matrices" / s), str(seed), "--out", str(dst)] + (["--eps", e] if e else [])
+            str(WORK / "matrices" / s), str(seed)] + (["--eps", e] if e else []) + ["--out", str(dst)]
     t = time.time()
     with open(dst.with_suffix(".log"), "w") as err:
         rc = subprocess.run(argv, cwd=WORK, env=ENV, stdout=err, stderr=err).returncode
@@ -61,12 +77,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--families", nargs="+", default=["agentopt", "malbo", "scope", "llmselector"])
+    ap.add_argument("--methods", nargs="+", help="only these methods (e.g. cc_gittins, not cc_gittins_3d)")
+    ap.add_argument("--min-free", type=float, default=0, help="node: start a job only if free RAM >= this %% and no hold")
+    ap.add_argument("--list", action="store_true")
     a = ap.parse_args()
     print("ARGV", time.strftime("%Y-%m-%dT%H:%M:%S"), " ".join(sys.argv), flush=True)
-    js = jobs(a.families)
+    js = [j for j in jobs(a.families) if not a.methods or j[1] in a.methods]
     print("jobs", len(js), flush=True)
+    if a.list:
+        import collections
+        print(collections.Counter((j[1], j[2]) for j in js))
+        return
     with ThreadPoolExecutor(a.jobs) as ex:
-        for (fam, m, s, seed, e), st, sec in ex.map(run, js):
+        for (fam, m, s, seed, e), st, sec in ex.map(lambda j: run(j, a.min_free), js):
             print(f"{fam}:{m} {s} s{seed}" + (f" e{e}" if e else "") + f" {st} {sec:.1f}", flush=True)
 
 
