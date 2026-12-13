@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 18:35 CST)
+# STATUS (updated 2026-12-12 23:15 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -20,7 +20,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
 | cap confirmations, cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
-| SCOPE batch | approved by the PI, running since 17:20 CT (30 slots; fairness log 110); label = node verdict PARTIAL (fairness log 112) |
+| SCOPE batch | done (6,915 jobs ok); COUNTED in HB1-HB4 with the footnote of fairness log 114 |
+| ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 (exploratory, entry 72) | after that |
@@ -112,6 +113,16 @@ cache lacks the needed config. Label of every SCOPE-repo result.
 21 jobs x 10 budget rows: 200 of 210 rows identical in HV and pick. SCOPEOptimizer math_tiers: same recommendations, HV and
 pick; only the reported spend differs (9.65 vs 9.47, -1.9%). ConfigOptimizer code_c15_7 at budget 0.3: HV 0.8995 vs 0.8850;
 picks differ (ref_free: feasible on the Mac, infeasible on the node); natural budget: same HV, different infeasible picks.
+
+## SCOPE footnote (fairness log 114; wherever SCOPE results appear)
+"Reproduction PARTIAL: seed 42 identical to the authors' published run (101/101, equal best feasible cost, on both
+machines); seeds 44/46 identical for the first 65/10 recommendations, then diverge numerically (entry 97); continuation
+impossible offline because the authors' cache lacks the needed configs. Cross-machine sensitivity: 200/210 sampled rows
+identical (entry 100)."
+
+## Backups (fairness log 114)
+At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-12 13:48 CT.
 
 ## Waiting for the PI
 - Nothing now.
