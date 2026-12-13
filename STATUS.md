@@ -1,15 +1,16 @@
-# STATUS (updated 2026-12-13 11:40 CST)
+# STATUS (updated 2026-12-13 15:20 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (node; 8 jobs; free RAM 66-84%)
-- heavy: cc_gittins_3d, 1 at a time (25 jobs left incl. the 3 s5 technical reruns).
-- qn729: qnehvi, qnehvi_3d, cost_aware_qnehvi on math_tiers and x3_cross_family, 2 at a time (70 jobs left).
-- item3 (EXPLORATORY, fairness log 119): recorder for CC-Gittins 2-obj, MALBO, SCOPE, LLMSelector (1,080 jobs, ~44
-  CPU-h), 5 at a time, nice 10, starts only with no governor hold and free RAM >= 40%; the governor kills recorder jobs
-  first under pressure. Self-check (entry 72) on the first 22 outputs: all equal their batch rows.
-- governor (restarted 11:12 CT at 4feb9d2: also watches recorder jobs). Mac: nothing of AgentQO runs.
+## Running now (node; 8 jobs)
+- heavy: cc_gittins_3d, 1 at a time (21 jobs left); 2 at a time once qn729 has ended (fairness log 121).
+- qn729: qnehvi, qnehvi_3d on math_tiers and x3_cross_family, 2 at a time (41 jobs left).
+- caq: cost_aware_qnehvi on the same two tables in its own runner, 2 slots (fairness log 120; 21 jobs left; starts
+  automatically when qn729's cost_aware job in progress ends, ~15:55 CT).
+- item3 (EXPLORATORY): recorder parts 1 + 2 (CC-Gittins 2-obj and 3-obj, MALBO, SCOPE, LLMSelector), 3 slots, nice 10;
+  526 of 1,220 done. 3 recorder jobs killed by the session hangup at the switch are rerun from scratch (fairness log 122).
+- governor. Mac: nothing of AgentQO runs.
 
 ## Prompt B milestones
 | milestone | state |
@@ -28,24 +29,23 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | S4b steps 0-1 (read-only; draft) | done 2026-12-13: below; prereg/s4b_plan_latsim_v1.md, NOT tagged; waiting for approval |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
-## Schedule (2026-12-13 11:40 CT; target: synced and backed up by Dec 18 18:00 CT; lease ends Dec 19 00:43 CT)
+## Schedule (recomputed 2026-12-13 15:20 CT after fairness log 120-121; target: synced and backed up by Dec 18 18:00 CT)
 Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estimates assume that.
-| step | jobs | projected finish (CT) |
+| step | jobs left | projected finish (CT) |
 |---|---|---|
-| item 3 part 1 (light methods, 5 at a time) | 1,080 (~44 CPU-h) | Dec 13 ~20:30 |
-| cc_gittins_3d (1 at a time), incl. the 3 s5 technical reruns | 25 | Dec 14 ~12:30 |
-| qNEHVI 729 (2 at a time) | 70 | Dec 14 ~22:30 |
-| rule 107 for those pairs (<= 8 jobs; count unknown until they end) | est. <= 10 | Dec 15 ~04:30 |
-| complex_q15_7 qNEHVI (one at a time, alone) | 60 | Dec 17 ~16:30 |
-| rule 107 for those pairs (alone) | est. <= 6 | Dec 17 ~22:30 |
-| final registered sync + verified backup | | Dec 18 ~00:30 |
-| analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 18 ~04:30 |
-| item 3 part 2 (cc_gittins_3d, 140 jobs, 1.7 CPU-h) + scoring (baseline_curse.py) | | any time before the alone phase, ~2 h |
-| 4-hour exploratory (entry 101/103), after the registered batch | 6 x 4 h, 1 at a time | see below |
-- Registered work: done ~Dec 18 04:30 CT with analysis, ~13 h before the deadline.
-- 4-hour exploratory: the batch ends ~Dec 17 22:30 CT with ~26.2 h of lease left, so by the 26-h rule seeds 0-1 run.
-  Seed 0 (3 jobs) ends ~Dec 18 10:30 CT; seed 1 math_tiers ~14:30; the last 2 seed-1 jobs (~18:30, ~22:30) MISS the
-  18:00 CT sync. A slip of ~15 min flips the rule to seed 0 only. Nothing registered misses.
+| item 3 recorder, parts 1 + 2 (3 slots) | 694 | Dec 13 ~23:00; scoring (baseline_curse.py, Mac) ~30 min after the sync |
+| cost_aware_qnehvi 729 tables (own 2 slots) | 21 | Dec 14 ~02:00 |
+| qnehvi, qnehvi_3d 729 tables (2 slots) | 41 | Dec 14 ~11:45 |
+| cc_gittins_3d (1 slot; 2 after qn729 ends) | 21 | Dec 14 ~12:15 (rule 121 gains ~0 h now: both end together) |
+| rule 107 for those pairs (<= 8 jobs, memory permitting) | est. <= 10 | Dec 14 ~16:00 |
+| complex_q15_7 qNEHVI, one at a time, alone | 60 | Dec 17 ~04:00 |
+| rule 107 for those pairs (alone) | est. <= 6 | Dec 17 ~10:00 |
+| final registered sync + verified backup | | Dec 17 ~12:00 |
+| analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 17 ~16:00 |
+| 4-hour exploratory: ~38.7 h of lease left at batch end, so seeds 0-1 (26-h rule); 6 x 4 h, 1 at a time | 6 | Dec 18 ~10:00; sync + backup ~12:00 |
+- Everything, including all 6 exploratory jobs, fits with ~6 h to spare. If the batch slips more than ~6 h, the
+  exploratory jobs that cannot finish by Dec 18 ~16:00 CT are deferred to a possible second lease or reported as not run;
+  registered work always first.
 
 ## S4b step 0 (read-only; 2026-12-13)
 (a) Registered S4 (docs/search_prereg.md, tag search-prereg-20261117T2127Z, d8ecb44; decision rules in
@@ -79,84 +79,83 @@ before X1b; the latsim PI decision names rev1 as the held-out version on X1b). N
 X1b landed; its own text: no held-out claim on X1 or X1b). Frozen and rev1 both have every plan of the 4 settings at
 K = 4, 8, 32.
 
-## S4b step 1: draft registration (prereg/s4b_plan_latsim_v1.md; NOT tagged)
+## S4b: final text for approval (prereg/s4b_plan_latsim_v1.md; NOT tagged)
 
-Status: draft for PI approval (2026-12-13). Not tagged, nothing run. After approval: tag `prereg-s4b-v1`, push, run via
-detach.sh at nice 10 after item 3, back up, commit, report. Decisions D1-D4 (STATUS.md) are open; the text below uses
-the recommended option of each and names the alternative.
+Status: PI decisions of 2026-12-13 applied (arm L, scoring, search latency, truth). Not tagged, nothing run. After
+approval: tag `prereg-s4b-v1`, push, run via detach.sh at nice 10 after item 3, back up, commit, report.
 
 ### Background
 
 Registered S4 (docs/search_prereg.md, tag `search-prereg-20261117T2127Z`, commit d8ecb44) FAILED: joint vs plan-first,
 hv3 ratio, W/T/L 7/22/26 over 55 cells (11 settings x 5 budgets). An exploratory redesign (commit 5572a92e, not
 registered; results/search/exploratory/EXPLORATORY.md, "S4 redesign") counted the budget in plans and scored every
-verified plan at both placements with latsim's predicted p95 at no budget cost: joint vs plan-first W/T/L 17/32/6 (true
-latency), 21/29/5 (latsim latency everywhere). S4b tests that design as a registered test.
+verified plan at both placements with latsim's predicted p95 at no budget cost: joint vs plan-first W/T/L 17/32/6
+(true latency), 21/29/5 (latsim latency everywhere). S4b tests that design as a registered test.
 
-### Arms (all wrap the search code at commit 5572a92e, extracted with git archive and imported from a scratch folder; no edits)
+What kind of test this is: the latency loads are new (X1b, K = 4, 8, 32; never used by the redesign), but accuracy and
+API cost are the same eval data the redesign used, and the 4 settings are among its 11. This is a held-out-LATENCY
+test, not an independent confirmation.
 
+### Arms
+
+All three wrap the search code at commit 5572a92e (agentqo/search/), extracted with git archive and imported from a
+scratch folder; no edits.
 - **P (plan-first, as in S4):** `run_surrogate_search(s, B, rng, "pairwise_corrected_m3")`: 2-objective NSGA-II
-  (accuracy, API cost) with the pairwise-corrected surrogate (m = 3); its B verified plans.
+  (accuracy, API cost) with the pairwise-corrected surrogate (m = 3); its verified plans.
 - **J (joint, as in S4):** `METHODS_3D["joint_nsga2_pairwise_m3"]`: 3-objective NSGA-II over plan + placement gene;
-  the budget counts distinct (plan, placement) items; pair plans timed at placement separate.
-- **L (plans-only joint, as in the exploratory code):** `run_s4_plans_only(s, B, rng, "joint")`: the same 3-objective
-  NSGA-II over plan + placement gene (latency objective = latsim frozen pred_p95), verifying distinct PLANS in its
-  3-objective surrogate order until B plans are verified.
-  (D1: this is what produced 17/6. It differs from the wording "each plan's best placement from latsim as the latency
-  objective": the placement is a gene of the search, not a per-plan minimum.)
+  its budget counts distinct (plan, placement) items, as in its code (so it may verify fewer than B distinct plans);
+  pair plans timed at placement separate.
+- **L (the exploratory arm, exactly as in the code at 5572a92e):** `run_s4_plans_only(s, B, rng, "joint")`
+  (agentqo/search/methods.py), as called by `job_s4_redesign` (scripts/search/exploratory.py): the same 3-objective
+  NSGA-II over plan + placement gene, verifying distinct PLANS in its 3-objective surrogate order until B plans are
+  verified. The placement is a gene of the search.
 
-### Scoring (D2; recommended: the redesign's accounting for every arm)
+Latency inside every search: latsim frozen (tag `latsim-frozen-20261117T133315Z`) pred_p95 at K = 16, as in the code;
+the searches do not know the test load.
 
-Each arm's distinct verified plans are scored at both placements (separate, shared), latency at no budget cost, exactly
-as the redesign scored its two arms. Alternative: P and J scored as registered in S4 (each verified (plan, placement)
-item at its own placement only), L as in the redesign; then L vs P also credits L with the free second placement (for
-the same plans, L's point set contains P's), so it would not isolate the search.
+### Scoring (identical for P, J and L)
 
-Metric (as S4): hv3 ratio = hv3(accuracy, API cost, p95) of the scored points / hv3 of every (plan, placement) point of
-the setting, reference (max cost, max p95 over all points of the setting at that load, accuracy 0).
+Each arm's distinct verified plans are scored at both placements (separate, shared), latency at no budget cost, so the
+comparison isolates the search. Metric (as S4): hv3 ratio = hv3(accuracy, API cost, p95) of the arm's scored points /
+hv3 of every (plan, placement) point of the setting at that load; reference (max API cost, max p95 over all points of
+the setting at that load, accuracy 0). Accuracy: eval (h3_plans.csv); API cost: P6 plan_costs.csv (as S4).
 
 Tie rule (as S4): per cell (setting x load x budget), the paired difference over the 30 seeds; WIN if its mean > tau =
 0.0134 HV ratio and its 95% t CI excludes 0; LOSS symmetric; otherwise TIE.
 
-### Data
+### Data and latency truth
 
-PRIMARY (only data the exploratory redesign did not use; step 0(c)):
-- Settings: math_q15_7, hotpot_q15_7, math_granite, math_phi (the settings X1b timed).
-- Loads K = 4, 8, 32 (X1b). Latency truth: X1b p95 (mean of its 2 repeats) per (plan, placement, K) where X1b timed the
-  plan: 16 of 64 plans per placement and K on the three math settings, 11 of 32 on hotpot_q15_7; every other plan:
-  latsim rev1 pred_p95 at that K (D4; rev1 is the registered held-out version for X1b; frozen is the alternative).
-- Latency inside the searches (D3; recommended: the code as is): latsim frozen pred_p95 at K = 16, as in S4 and the
-  redesign (the search does not know the test load). Alternative: the same frozen tag at the test K.
-- Accuracy and API cost: as S4 (eval accuracy, h3_plans.csv; API cost, P6 plan_costs.csv).
+- Settings: math_q15_7, hotpot_q15_7, math_granite, math_phi (the settings X1b timed). Loads K = 4, 8, 32.
+- PRIMARY truth, labeled "partly simulated truth": X1b p95 (mean of its 2 repeats) per (plan, placement, K) where X1b
+  timed the plan (16 of 64 plans per placement and K on the three math settings, 11 of 32 on hotpot_q15_7); every
+  other plan: latsim rev1 (tag `latsim-rev1-20261117T134155Z`) pred_p95 at that K. rev1 was made before any X1b data
+  existed, and X1b is its registered held-out test: within 10% of the measured p95 for 66.9% of X1b's 402 points
+  (results/latsim/REPORT.md). So about 66-75% of the PRIMARY latency truth is simulated.
 - Budgets 1, 2, 5, 10, 20% of the plan space, minimum 4 plans (64 plans: 4, 4, 4, 6, 13; 32 plans: 4, 4, 4, 4, 6).
   Seeds 0-29, numpy default_rng(seed), the same seed for every arm.
 - 60 cells (4 settings x 3 loads x 5 budgets), counted as S4 counted its cells. Budgets that round to the same B give
-  identical runs and scores: 27 of the 60 cells duplicate another cell (reported alongside). With D3 as recommended,
-  the runs are also identical across loads; only their scoring differs.
-
-Not independent in full, stated plainly: the latency loads are new, but accuracy and API cost are the same eval data
-the redesign used, and the 4 settings are among its 11. This is a test on held-out LATENCY data, not a fully
-independent confirmation.
+  identical runs and scores: 27 of the 60 cells duplicate another cell (reported alongside). The runs are also
+  identical across loads (the search latency is K = 16); only their scoring differs.
 
 ### Hypotheses and decision rules
 
-- **PRIMARY (S4b): L vs P** on the PRIMARY data. HOLDS if L has more wins than losses AND a two-sided exact sign test
-  on the non-tied cells gives p < 0.05. Otherwise NOT HELD. W/T/L reported, not only the verdict.
-- Secondary: L vs J, same rule.
-- Secondary, labeled "not independent of the exploratory result": L vs P and L vs J on ALL data: the 11 registered
+- **PRIMARY (S4b): L vs P**, PRIMARY truth. HOLDS if L has more wins than losses AND a two-sided exact sign test on the
+  non-tied cells gives p < 0.05. Otherwise NOT HELD.
+- **Secondary: L vs J**, same rule.
+- W/T/L reported for L vs P and for L vs J in every analysis, not only the verdicts.
+- Secondary, timed only: the same fronts (each arm's scored points) restricted to the (plan, placement) points X1b
+  timed at that K, with the reference hv3 over the timed points only; same comparisons and rule, reported. For each arm
+  and cell: the fraction of its front (its non-dominated scored points under the PRIMARY truth) that X1b timed.
+- Secondary, labeled "not independent of the exploratory result": L vs P and L vs J on ALL data, the 11 registered
   settings at K = 16 with S4's latency truth (X1 + X1_vmB measured where timed, else latsim frozen), plus the PRIMARY
   data.
-- Secondary, measured only: the PRIMARY comparisons with hv3 over the plans X1b timed (scored points and reference
-  front both restricted to them).
-- Secondary, held-out accuracy: the PRIMARY comparisons with X2 accuracy (math_q15_7, hotpot_q15_7, math_granite,
-  math_phi: all plans) in place of eval accuracy.
 
 ### Stated in advance
 
 - Most cells may be ties (32 of 55 in the redesign). The searches are nearly deterministic on 32/64-plan spaces
   (50-generation archives cover the space), so CIs are near 0 and tau decides most cells.
-- 66-75% of the latency truth is latsim rev1, and L's search uses latsim frozen; agreement between the two versions can
-  favor L. The measured-only secondary shows this.
+- The searches use latsim frozen and most of the PRIMARY truth is latsim rev1; agreement between the two versions can
+  favor the arms that use latency in the search (J and L). The timed-only secondary shows this.
 - Reproduction gate before any S4b score: the redesign (job_s4_redesign at 5572a92e) rerun on the 11 settings must
   reproduce results/search/exploratory/s4_redesign_plans_only.csv bit for bit; otherwise stop and report.
 - No model calls; offline replay of recorded data only. Every deviation goes to the fairness log before its result is
@@ -259,29 +258,8 @@ At each sync, only if the Mac has > 30% free memory and normal pressure; otherwi
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 07:50 CT (28,159 files, incl. SECONDARY, node logs, .repro_node).
 
 ## Waiting for the PI
-1. S4b D1 (arm L): L = the exploratory code's arm (3-objective NSGA-II with a placement gene, verifying distinct plans),
-   which produced 17/6, rather than "each plan's best placement as the latency objective". Recommended: as the code.
-2. S4b D2 (scoring): every arm's verified plans at both placements (the redesign's accounting; recommended), or P and J
-   as registered in S4 (then L vs P also credits L's free second placement).
-3. S4b D3 (latency inside the searches): latsim frozen K = 16 as in the code (recommended), or the frozen tag at the
-   test K.
-4. S4b D4 (latency truth for plans X1b did not time): latsim rev1 at the test K (recommended), or frozen. Then approve or
-   edit the text; I tag prereg-s4b-v1 only after that.
-5. Item 3 part 2 (cc_gittins_3d): it does NOT depend on the running jobs. Item 3 takes only PRIMARY 10% rows; on
-   complex_q15_7 and math_tiers cc_gittins_3d hit the cap (no PRIMARY 10% row, so not in item 3), and x3_cross_family is
-   not an item-3 setting. Its 140 jobs (7 settings, 1.7 CPU-h) have final inputs. Start now? (Entry 72 has no qNEHVI
-   part.)
-6. 4-hour exploratory: 2 of its 6 jobs would miss the 18:00 CT sync (schedule above). Options, registered work first:
-   (a) keep the plan: seed 0 plus the seed-1 job that ends before 18:00 CT; the rest is "exploratory: not run (lease)";
-   (b) speed up the registered batch so it starts ~1-2 days earlier (each changes a standing rule):
-       - cost_aware_qnehvi (peak 5 GB on the 729 tables, LIGHT by memory) in its own slots instead of the 2-slot qn729
-         rotation (qn729 ~35 h -> ~24 h), and its 20 complex_q15_7 jobs alongside the alone phase if their seed 0 stays
-         under 6 GB (alone phase ~60 h -> ~40 h);
-       - complex_q15_7 qnehvi/qnehvi_3d 2 at a time if their seed-0 peak is under ~70 GB (two under 80% of RAM);
-       - cc_gittins_3d 2 at a time once qn729 is done (peak 52 GB);
-       with all three, the registered batch would end ~Dec 16 and all 6 exploratory jobs fit;
-   (c) a second short lease (~1 day, one node) for the exploratory run (or the alone phase, if it slips).
-   Recommended: (b), first bullet (memory-safe), plus measuring the complex_q15_7 seed-0 peaks for the second.
+1. S4b: approve the final text above (your decisions of 2026-12-13 applied). I tag prereg-s4b-v1 only after that.
+   Dropped from the earlier draft: the X2-accuracy secondary (not in your decisions); say if you want it back.
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
