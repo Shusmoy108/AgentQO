@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-12 23:15 CST)
+# STATUS (updated 2026-12-13 07:55 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -19,7 +19,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | A. node SCOPE reproduction (42, 44, 46) | done: PARTIAL (42 identical 101/101; 44 identical 65, 46 identical 10, then cache gaps); fairness log 112 |
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
-| cap confirmations, cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
+| cap confirmations (capq) | done 06:00 CT; rule 107: none flagged; pressure-killed job rerun ok (fairness log 118) |
+| cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
 | SCOPE batch | done (6,915 jobs ok); COUNTED in HB1-HB4 with the footnote of fairness log 114 |
 | ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
 | complex_q15_7 qNEHVI (alone) | last |
@@ -122,7 +123,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 00:34 CT (17,577 files; SECONDARY, node logs and .repro_node from the next backup on, fairness log 117).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 07:50 CT (28,159 files, incl. SECONDARY, node logs, .repro_node).
 
 ## Waiting for the PI
 - Nothing now.
@@ -136,7 +137,7 @@ A BACKUP WARNING line appears here if no complete verified backup exists for 24 
 ## Memory and reruns (fairness log 105, 106)
 - 20:52 UTC: the governor killed ege_sr_3d math_tiers s5 at 5% free (rerun later). cc_gittins_3d reaches 31-37 GB per job
   inside the 1-hour cap (not 7-14 GB); the heavy session now runs 1 job at a time (no wall-time cost).
-- Pending rerun passes (technical): ege_sr_3d math_tiers s5 (capq pass after capq ends); cc_gittins_3d s5 on the 3
+- Pending rerun passes (technical): done for ege_sr_3d math_tiers s5 (ok, 2,060 CPU s); cc_gittins_3d s5 on the 3
   large settings (heavy pass after heavy ends; partial files of the interrupted jobs are in quarantine).
 - Load observation: per CPU second, cc_gittins_3d does more work on a quiet node (memory 31-37 GB vs 18 GB at the cap),
   but every seed 0-4 completed the same 4 budgets either way; no cap outcome differs.
