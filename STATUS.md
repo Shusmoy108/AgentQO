@@ -85,7 +85,7 @@ Status: draft for PI approval (2026-12-13). Not tagged, nothing run. After appro
 detach.sh at nice 10 after item 3, back up, commit, report. Decisions D1-D4 (STATUS.md) are open; the text below uses
 the recommended option of each and names the alternative.
 
-#### Background
+### Background
 
 Registered S4 (docs/search_prereg.md, tag `search-prereg-20261117T2127Z`, commit d8ecb44) FAILED: joint vs plan-first,
 hv3 ratio, W/T/L 7/22/26 over 55 cells (11 settings x 5 budgets). An exploratory redesign (commit 5572a92e, not
