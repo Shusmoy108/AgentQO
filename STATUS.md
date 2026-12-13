@@ -24,9 +24,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
-| item 3 part 1 (light methods; exploratory) | running since 11:12 CT, ends ~20:30 CT (fairness log 119) |
-| item 3 part 2 (cc_gittins_3d) | waiting: decision 5 below |
-| S4b steps 0-1 (read-only; draft) | done 2026-12-13: below; prereg/s4b_plan_latsim_v1.md, NOT tagged; waiting for approval |
+| item 3 parts 1 + 2 (exploratory; light methods and cc_gittins_3d) | running (3 slots), ends ~23:00 CT (fairness log 119, 120, 122) |
+| S4b | final text below, NOT tagged; waiting for approval |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
 ## Schedule (recomputed 2026-12-13 15:20 CT after fairness log 120-121; target: synced and backed up by Dec 18 18:00 CT)
