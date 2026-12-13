@@ -5,7 +5,8 @@
 #    the node's SCOPE reproduction recommendations (.repro_node/scope/*.recommendations.json)
 #    copied only where the Mac has no file (skip-existing). A file present on both with different bytes is a CONFLICT:
 #    reported, never overwritten (a method rerun on the node has its Mac files moved to superseded/ first).
-#  - _jobs.csv, _jobs_secondary.csv, _jobs_host.csv: the node's copy replaces the Mac's only if the Mac's is a prefix.
+#  - _jobs.csv, _jobs_secondary.csv, _jobs_host.csv: a snapshot taken on the node after the manifest replaces the Mac's copy
+#    only if the Mac's is a prefix of it; checked against the snapshot's sha256.
 #  - node logs (run_baselines, governor, equivalence, every job's .log and .killed) -> third_party/.work/node_logs/ (never
 #    next to the Mac's own job logs).
 # Every copied file is checked with shasum -a 256 -c against a manifest made on the node.
@@ -16,25 +17,35 @@ T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_pa
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
 $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence \
-    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope -name "*.recommendations.json" 2>/dev/null; ls results/v2/B/raw/_jobs*.csv results/v2/B/exploratory_cap4h/_jobs*.csv 2>/dev/null; } | sort |
+    -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope -name "*.recommendations.json" 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
+# job logs grow while jobs run: snapshot them AFTER the manifest (so every listed file has its row), copy the snapshot
+$SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/exploratory_cap4h &&
+    cp -p results/v2/B/raw/_jobs*.csv $S/raw/ && { cp -p results/v2/B/exploratory_cap4h/_jobs*.csv $S/exploratory_cap4h/ 2>/dev/null; true; } &&
+    sha256sum $S/raw/_jobs*.csv $(ls $S/exploratory_cap4h/_jobs*.csv 2>/dev/null)' > "$T/snap.sha256"
 conflicts=0; : > "$T/copy.list"
 while read -r h f; do
   case $f in
-    results/v2/B/raw/_jobs*.csv|results/v2/B/exploratory_cap4h/_jobs*.csv)
-      if [ -f "$f" ] && ! $SSH -n "$N" "head -c $(stat -f %z "$f") AgentQO/$f" | cmp -s - "$f"; then
-        echo "CONFLICT (not a prefix): $f"; conflicts=$((conflicts + 1)); else echo "$f" >> "$T/copy.list"; fi;;
     *)
       if [ ! -e "$f" ]; then echo "$f" >> "$T/copy.list"
       elif [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$h" ]; then echo "CONFLICT (differs): $f"; conflicts=$((conflicts + 1)); fi;;
   esac
 done < "$T/node.sha256"
 rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
+snap_ok=yes; : > "$T/snap_verify.txt"
+while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_jobs*.csv -> results/v2/B/<...>/
+  d=results/v2/B/${f#third_party/.work/sync_snap/}
+  if [ -f "$d" ] && ! $SSH -n "$N" "head -c $(stat -f %z "$d") AgentQO/$f" | cmp -s - "$d"; then
+    echo "CONFLICT (not a prefix): $d"; conflicts=$((conflicts + 1)); continue; fi
+  mkdir -p "$(dirname "$d")"; rsync -a -e "$SSH" "$N:AgentQO/$f" "$d"
+  if [ "$(shasum -a 256 "$d" | cut -d' ' -f1)" = "$h" ]; then echo "$d: OK" >> "$T/snap_verify.txt"; else echo "$d: FAILED" >> "$T/snap_verify.txt"; snap_ok=NO; fi
+done < "$T/snap.sha256"
 $SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 $SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
 python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || echo "MAC AUDIT FAILED"   # same rule on the Mac copies
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
-echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
+[ "$snap_ok" = yes ] || ok=NO
+echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256"); job logs $(grep -c ': OK$' "$T/snap_verify.txt")/$(wc -l < "$T/snap.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
 [ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ] && taskpolicy -b nice -n 15 scripts/baselines/backup.sh
 exit 0
