@@ -38,6 +38,11 @@ def share_ci(ok):
     return f"{m:.3f} [{lo:.3f}, {hi:.3f}]"
 
 
+def rate_ci(ok, col):
+    m, lo, hi = cluster_ci(ok[col].astype(float).to_numpy(), (ok.setting + "/" + ok.seed.astype(str)).to_numpy(), NB)
+    return f"{m:.1%} [{lo:.1%}, {hi:.1%}]"
+
+
 def main():
     skip = set(sys.argv[sys.argv.index("--skip") + 1:]) if "--skip" in sys.argv else set()
     tabs = {}
@@ -111,8 +116,8 @@ def main():
          "Post hoc (fairness log 131; added after these results were seen): extra-cost share = (pick's eval cost - "
          "all-small's) / (all-large's - all-small's), mean over runs with a pick, cluster-bootstrap 95% CI over (setting, "
          "seed) as in (b); new-problem accuracy loss = all-large's new accuracy minus the pick's, in points, mean.\n",
-         "| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition | extra-cost share [95% CI] (post hoc) | new-problem acc loss vs all-large, points (post hoc) |",
-         "|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition | extra-cost share [95% CI] (post hoc) | new-problem acc loss vs all-large, points (post hoc) | failure, own target, 95% CI (post hoc) | failure, common, 95% CI (post hoc) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     keys = ["method", "rule", "eps"]
     out["eps"] = out["eps"].fillna("")
     for k, g in out.groupby(keys, sort=False):
@@ -121,7 +126,26 @@ def main():
         L.append(f"| {k[0]} | {k[1]} | {k[2]} | {len(g)} | {len(g) - len(ok)} | {(ok.pick != 'all_large').mean():.1%} | "
                  + (f"{am.astype(bool).mean():.1%}" if len(am) else "-") +
                  f" | {ok.failure_own.astype(bool).mean():.1%} | {ok.failure_common.astype(bool).mean():.1%} | "
-                 + share_ci(ok) + f" | {100 * ok.acc_loss_new.mean():+.2f} |")
+                 + share_ci(ok) + f" | {100 * ok.acc_loss_new.mean():+.2f} | "
+                 + rate_ci(ok, "failure_own") + " | " + rate_ci(ok, "failure_common") + " |")
+    # POST HOC (fairness log 132): AQ-split minus each comparator, paired on (setting, seed)
+    L += ["\n## (a2) Paired: AQ-split minus comparator (POST HOC, fairness log 132)\n",
+          "Per (setting, seed) run, AQ-split's value minus the comparator's on the same run; mean and paired cluster-bootstrap "
+          "95% CI over (setting, seed), 10,000 resamples, default_rng(0). Failure in percentage points; negative = AQ-split "
+          "fails less or is cheaper.\n",
+          "| comparator | paired runs | failure, common: diff [95% CI] | failure, own target: diff [95% CI] | extra-cost share: diff [95% CI] |",
+          "|---|---|---|---|---|"]
+    ok = out[out.pick.fillna("") != ""]
+    A = ok[ok.method == "AQ-split"]
+    for name, m, rule, eps in [("MALBO primary", "malbo:botorch_qlogehvi", "primary", ""),
+                               ("SCOPE eps 0.01", "scope:SCOPEOptimizer", "own", 0.01),
+                               ("SCOPE eps 0.02", "scope:SCOPEOptimizer", "own", 0.02), ("AQ-full", "AQ-full", "registered", "")]:
+        B = ok[(ok.method == m) & (ok.rule == rule) & (ok.eps.astype(str) == str(eps))]
+        j = A.merge(B, on=["setting", "seed"], suffixes=("_a", "_b"), validate="one_to_one")
+        u = (j.setting + "/" + j.seed.astype(str)).to_numpy()
+        cell = lambda c, k=1, d=2: "{:+.{d}f} [{:+.{d}f}, {:+.{d}f}]".format(*(k * v for v in cluster_ci(  # noqa: E731
+            j[c + "_a"].astype(float).to_numpy() - j[c + "_b"].astype(float).to_numpy(), u, NB)), d=d)
+        L.append(f"| {name} | {len(j)} | {cell('failure_common', 100)} | {cell('failure_own', 100)} | {cell('cost_share', 1, 3)} |")
     L += ["\n## (b) Within-run optimism of the pick (eval run only)\n",
           "d(M) - d(U): the pick's paired difference to all-large on the eval problems the method measured for the pick "
           "(M) minus the same on the other eval problems (U); picks other than all-large only. Cluster bootstrap over "
