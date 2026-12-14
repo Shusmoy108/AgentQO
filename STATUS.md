@@ -25,7 +25,7 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for 4 methods (results/split_confirmation/exploratory/baseline_curse.md); MALBO stopped by the self-check (fairness log 123-124; decision 1) |
-| S4b | tagged prereg-s4b-v1; reproduction gate running on the Mac (detach.sh, nice 10) since 07:2x CT |
+| S4b | tagged prereg-s4b-v1; reproduction gate PASS (235,346 bytes identical); run stage on the Mac since 07:4x CT |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
 ## Schedule (recomputed 2026-12-13 15:20 CT after fairness log 120-121; target: synced and backed up by Dec 18 18:00 CT)
