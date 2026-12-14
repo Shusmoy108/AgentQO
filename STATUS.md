@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-14 07:40 CST)
+# STATUS (updated 2026-12-14 01:25 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -25,7 +25,7 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
 | item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for 4 methods (results/split_confirmation/exploratory/baseline_curse.md); MALBO stopped by the self-check (fairness log 123-124; decision 1) |
-| S4b | tagged prereg-s4b-v1; reproduction gate PASS (235,346 bytes identical); run stage on the Mac since 07:4x CT |
+| S4b | DONE 2026-12-14 01:18 CT: PRIMARY L vs P NOT HELD (9/18/6 distinct cells, p = 0.61); below |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
 ## Schedule (recomputed 2026-12-13 15:20 CT after fairness log 120-121; target: synced and backed up by Dec 18 18:00 CT)
@@ -45,6 +45,22 @@ Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estima
 - Everything, including all 6 exploratory jobs, fits with ~6 h to spare. If the batch slips more than ~6 h, the
   exploratory jobs that cannot finish by Dec 18 ~16:00 CT are deferred to a possible second lease or reported as not run;
   registered work always first.
+
+## S4b result (prereg-s4b-v1; results/search/s4b/S4B.md, runs.csv)
+Reproduction gate PASS (job_s4_redesign at 5572a92e reproduces its CSV byte for byte). Scoring check: the K = 16 part
+of the ALL-data analysis reproduces the redesign's 17/32/6 (S4-style count) exactly.
+| analysis | L vs P, distinct cells W/T/L (p) | L vs J, distinct cells W/T/L (p) |
+|---|---|---|
+| **PRIMARY** (X1b loads, partly simulated truth; 33 cells) | **9/18/6 (p = 0.61): NOT HELD** | 23/8/2 (p < 0.0001): holds |
+| timed only (X1b-timed points) | 15/12/6 (p = 0.078): not held | 26/4/3 (p < 0.0001): holds |
+| ALL data, not independent of the exploratory result (65 cells) | 18/35/12 (p = 0.36): not held | 39/20/6 (p < 0.0001): holds |
+S4-style counts (include duplicates, for comparability only): PRIMARY L vs P 15/39/6, L vs J 46/12/2.
+Per setting, PRIMARY, L vs P: hotpot_q15_7 3/3/0, math_granite 0/9/0, math_phi 6/3/0, math_q15_7 0/3/6 (L loses every
+non-tied cell there). L vs J wins or ties in every setting except 2 cells on math_q15_7.
+Share of each arm's front that X1b timed (PRIMARY): L 0.65-0.68, P 0.49-0.52, J 0.38.
+Reading: on held-out latency loads, the plans-only search (L) does not reliably beat plan-first (P); its edge over P
+depends on the setting (math_phi and hotpot win, math_q15_7 loses). It does beat the registered joint search (J), which
+spends budget on (plan, placement) pairs. Cells at different loads share runs, so read with the per-setting rows.
 
 ## S4b step 0 (read-only; 2026-12-13)
 (a) Registered S4 (docs/search_prereg.md, tag search-prereg-20261117T2127Z, d8ecb44; decision rules in

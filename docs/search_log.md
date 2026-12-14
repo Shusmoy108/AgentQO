@@ -198,3 +198,10 @@ Times UTC. Choices made without asking, as instructed.
   plan accuracy -6.2 points) while the ranking holds (Spearman 0.96); the true eval front itself keeps only 0.889.
 - Caveat found in the L2-X11 amendment (registered after S5d): X11's problems are X5/X7's 200 label problems, used for
   the per-agent labels that the surrogates use; held out from plan evaluation only. Reported with the result.
+
+## 2026-12-14 01:18 CT: S4b (tag prereg-s4b-v1) run once
+- Reproduction gate PASS: job_s4_redesign at 5572a92e reproduced results/search/exploratory/s4_redesign_plans_only.csv
+  byte for byte. Search code imported unedited from a worktree at 5572a92e (scripts/search/s4b.py).
+- PRIMARY (L vs P, X1b loads K = 4/8/32, partly simulated truth, 33 distinct cells): W/T/L 9/18/6, exact sign test
+  p = 0.61: NOT HELD. L vs J 23/8/2 (p < 0.0001). Timed-only: L vs P 15/12/6 (p = 0.078), L vs J 26/4/3. ALL data
+  (not independent): L vs P 18/35/12, L vs J 39/20/6. Full tables: results/search/s4b/S4B.md.
