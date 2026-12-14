@@ -23,7 +23,7 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
 | complex_q15_7 qNEHVI (alone) | running since Dec 14 11:58 CT on an empty node (fairness log 128-129) |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
-| item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for all 5 methods incl. MALBO on the node rows (self-check 180/180; fairness log 130) |
+| item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for all 5 methods incl. MALBO on the node rows (self-check 180/180; fairness log 130); FROZEN at b058263dc (fairness log 133) |
 | S4b | DONE 2026-12-14 01:18 CT: PRIMARY L vs P NOT HELD (9/18/6 distinct cells, p = 0.61); below |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
