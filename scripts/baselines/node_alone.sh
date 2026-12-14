@@ -1,6 +1,9 @@
 #!/bin/bash
 # node_alone.sh  Start the complex_q15_7 qNEHVI jobs, one at a time, ONLY on an empty node (fairness log 84, 128).
 # Waits until no runner session but the governor exists and no job process runs; then starts the runner (tmux "alone").
+# Launch with nohup (not inside tmux: its own session would count as busy), and only after rule 107 for the
+# cc_gittins_3d and 729-table qNEHVI pairs is applied (a rerun it flags must finish first):
+#   nohup scripts/baselines/node_alone.sh >/dev/null 2>&1 &
 cd "$(dirname "$0")/../.."
 busy() {
   tmux ls -F '#S' 2>/dev/null | grep -vx gov | grep -q . && return 0
