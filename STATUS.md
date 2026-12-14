@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-13 15:20 CST)
+# STATUS (updated 2026-12-13 18:50 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -260,7 +260,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 07:50 CT (28,159 files, incl. SECONDARY, node logs, .repro_node).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 18:48 CT (29,697 files, incl. the item-3 recorder outputs).
 
 ## Waiting for the PI
 - Nothing now.
