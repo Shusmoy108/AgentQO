@@ -18,12 +18,12 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | C. determinism check | done: 45/45 byte-identical (fairness log 97) |
 | light batch | done 13:2x CST; synced (3,193 files verified) and backed up (10,644 files verified), fairness log 104 |
 | cap confirmations (capq) | done 06:00 CT; rule 107: none flagged; pressure-killed job rerun ok (fairness log 118) |
-| cc_gittins_3d, qNEHVI 729 | running; every seed 0 final: time cap at default QoS except ege_sh_3d complex_q15_7 s0 ok (1,728 CPU s) |
+| cc_gittins_3d, qNEHVI 729 | done Dec 14 ~11:55 CT, incl. cc_gittins_3d s5 reruns; rule 107: none flagged (fairness log 125, 129) |
 | SCOPE batch | done (6,915 jobs ok); COUNTED in HB1-HB4 with the footnote of fairness log 114 |
 | ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
-| complex_q15_7 qNEHVI (alone) | last |
+| complex_q15_7 qNEHVI (alone) | running since Dec 14 11:58 CT on an empty node (fairness log 128-129) |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
-| item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for 4 methods (results/split_confirmation/exploratory/baseline_curse.md); MALBO stopped by the self-check (fairness log 123-124; decision 1) |
+| item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for all 5 methods incl. MALBO on the node rows (self-check 180/180; fairness log 130) |
 | S4b | DONE 2026-12-14 01:18 CT: PRIMARY L vs P NOT HELD (9/18/6 distinct cells, p = 0.61); below |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
@@ -32,15 +32,15 @@ Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estima
 | step | jobs left | projected finish (CT) |
 |---|---|---|
 | item 3 recorder, parts 1 + 2 | done | Dec 13 23:3x; scored for 4 methods |
-| MALBO rerun on the node (340 jobs, ~12-15 CPU-h, 5 slots) | 340 | Dec 14 ~10:30; then sync, Mac vs node report, item-3 MALBO re-score (~1 h) |
+| MALBO rerun on the node (340 jobs) | done | Dec 14 ~10:55; Mac vs node report and item-3 re-score done (fairness log 130) |
 | cost_aware_qnehvi 729 tables (own 2 slots) | done | Dec 14 02:00 (rule 107: none flagged) |
-| qnehvi, qnehvi_3d 729 tables (2 slots) | 41 | Dec 14 ~11:45 |
-| cc_gittins_3d (1 slot; 2 after qn729 ends) | 21 | Dec 14 ~12:15 (rule 121 gains ~0 h now: both end together) |
-| rule 107 for those pairs (<= 8 jobs, memory permitting) | est. <= 10 | Dec 14 ~16:00 |
-| complex_q15_7 qNEHVI, one at a time, alone | 60 | Dec 17 ~04:00 |
-| rule 107 for those pairs (alone) | est. <= 6 | Dec 17 ~10:00 |
-| final registered sync + verified backup | | Dec 17 ~12:00 |
-| analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 17 ~16:00 |
+| qnehvi, qnehvi_3d 729 tables | done | Dec 14 ~11:55 |
+| cc_gittins_3d incl. 3 s5 reruns | done | Dec 14 ~11:55 |
+| rule 107 for those pairs | done | none flagged (fairness log 129) |
+| complex_q15_7 qNEHVI, one at a time, alone | 60 | Dec 17 ~00:00 (started 11:58 Dec 14) |
+| rule 107 for those pairs (alone) | est. <= 6 | Dec 17 ~06:00 |
+| final registered sync + verified backup | | Dec 17 ~08:00 |
+| analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 17 ~12:00 (4 h earlier than before; the MALBO rerun did not delay it) |
 | 4-hour exploratory: ~38.7 h of lease left at batch end, so seeds 0-1 (26-h rule); 6 x 4 h, 1 at a time | 6 | Dec 18 ~10:00; sync + backup ~12:00 |
 - The MALBO rerun ends before the alone phase and does not move the Dec 17 analysis.
 - Everything, including all 6 exploratory jobs, fits with ~6 h to spare. If the batch slips more than ~6 h, the
