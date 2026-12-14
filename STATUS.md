@@ -1,13 +1,14 @@
-# STATUS (updated 2026-12-14 02:05 CST)
+# STATUS (updated 2026-12-14 07:45 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (node; 3 jobs)
+## Running now (node; 8 jobs)
+- malbo: MALBO rerun, all 17 settings x seeds 0-19 (340 jobs), 5 slots, since 07:37 CT (fairness log 126); Mac files in
+  third_party/.work/superseded/mac_malbo/ on both machines.
 - heavy: cc_gittins_3d, 1 at a time; 2 at a time once qn729 has ended (fairness log 121).
 - qn729: qnehvi, qnehvi_3d on math_tiers and x3_cross_family, 2 at a time.
-- governor. Done since the last update: cost_aware_qnehvi 729 pairs (fairness log 125: rule 107 none flagged), item 3
-  recording, S4b. Mac: nothing of AgentQO runs.
+- governor. Mac: nothing of AgentQO runs.
 
 ## Prompt B milestones
 | milestone | state |
@@ -29,8 +30,9 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estimates assume that.
 | step | jobs left | projected finish (CT) |
 |---|---|---|
-| item 3 recorder, parts 1 + 2 (3 slots) | 694 | Dec 13 ~23:00; scoring (baseline_curse.py, Mac) ~30 min after the sync |
-| cost_aware_qnehvi 729 tables (own 2 slots) | 21 | Dec 14 ~02:00 |
+| item 3 recorder, parts 1 + 2 | done | Dec 13 23:3x; scored for 4 methods |
+| MALBO rerun on the node (340 jobs, ~12-15 CPU-h, 5 slots) | 340 | Dec 14 ~10:30; then sync, Mac vs node report, item-3 MALBO re-score (~1 h) |
+| cost_aware_qnehvi 729 tables (own 2 slots) | done | Dec 14 02:00 (rule 107: none flagged) |
 | qnehvi, qnehvi_3d 729 tables (2 slots) | 41 | Dec 14 ~11:45 |
 | cc_gittins_3d (1 slot; 2 after qn729 ends) | 21 | Dec 14 ~12:15 (rule 121 gains ~0 h now: both end together) |
 | rule 107 for those pairs (<= 8 jobs, memory permitting) | est. <= 10 | Dec 14 ~16:00 |
@@ -39,6 +41,7 @@ Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estima
 | final registered sync + verified backup | | Dec 17 ~12:00 |
 | analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 17 ~16:00 |
 | 4-hour exploratory: ~38.7 h of lease left at batch end, so seeds 0-1 (26-h rule); 6 x 4 h, 1 at a time | 6 | Dec 18 ~10:00; sync + backup ~12:00 |
+- The MALBO rerun ends before the alone phase and does not move the Dec 17 analysis.
 - Everything, including all 6 exploratory jobs, fits with ~6 h to spare. If the batch slips more than ~6 h, the
   exploratory jobs that cannot finish by Dec 18 ~16:00 CT are deferred to a possible second lease or reported as not run;
   registered work always first.
@@ -276,14 +279,7 @@ At each sync, only if the Mac has > 30% free memory and normal pressure; otherwi
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-14 01:21 CT (31,270 files, incl. the S4b results).
 
 ## Waiting for the PI
-1. MALBO on the large tables (fairness log 123, 124). Item 3's self-check found that MALBO's trajectory on the large
-   tables depends on the machine: on the node it is byte-identical run to run, but 14 of 40 seeds on complex_q15_7 and
-   math_tiers differ from the Mac batch at the 10% budget (evaluations and, in 8, the plan set). Its registered rows on
-   complex_q15_7, math_tiers and x3_cross_family are Mac rows (decision B; entry 92's sample had no MALBO job there).
-   Options: (a) rerun MALBO on those 3 tables on the node (60 jobs, light, ~5 CPU-h; fits next to the batch), node rows
-   replace the Mac rows as for the 5 BoTorch methods, and the Mac-vs-node difference is reported like SCOPE's (entry 100);
-   (b) keep the Mac rows and report the difference as a footnote. Recommended: (a), so every large-table BoTorch result
-   comes from one machine. Item 3 scores MALBO only after this is settled.
+- Nothing now. (MALBO decided 2026-12-14: fairness log 126.)
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
