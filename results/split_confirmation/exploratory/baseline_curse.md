@@ -11,6 +11,8 @@
 | agentopt:cc_gittins_3d | primary |  | 140 | 0 | 93.6% | 100.0% | 73.6% | 73.6% |
 | agentopt:cc_gittins_3d | secondary |  | 140 | 0 | 87.1% | 100.0% | 80.7% | 80.7% |
 | llmselector:official_no_diagnoser | own |  | 180 | 0 | 96.7% | 8.9% | 62.8% | 62.8% |
+| malbo:botorch_qlogehvi | primary |  | 180 | 0 | 61.7% | 10.6% | 21.7% | 21.7% |
+| malbo:botorch_qlogehvi | secondary |  | 180 | 0 | 4.4% | 10.6% | 1.7% | 1.7% |
 | scope:SCOPEOptimizer | own | 0.01 | 180 | 0 | 69.4% | 100.0% | 22.8% | 22.8% |
 | scope:SCOPEOptimizer | own | 0.02 | 180 | 0 | 68.3% | 100.0% | 28.9% | 31.1% |
 | scope:SCOPEOptimizer | own | 0.05 | 180 | 0 | 77.8% | 100.0% | 12.8% | 36.1% |
@@ -28,6 +30,4 @@ d(M) - d(U): the pick's paired difference to all-large on the eval problems the 
 | agentopt:cc_gittins_3d | primary |  | 124 | +5.53 [+3.99, +7.08] | 43 | 313 | 0.754 | 0.692 |
 | agentopt:cc_gittins_3d | secondary |  | 66 | +0.99 [-1.02, +3.04] | 111 | 226 | 0.726 | 0.707 |
 
-Skipped for (b), pick measured on every eval problem: llmselector:official_no_diagnoser (own), scope:SCOPEOptimizer (own), scope:SCOPEOptimizer (own), scope:SCOPEOptimizer (own).
-
-Stopped by the self-check (entry 72; fairness log 123), not scored: malbo:botorch_qlogehvi.
+Skipped for (b), pick measured on every eval problem: llmselector:official_no_diagnoser (own), malbo:botorch_qlogehvi (primary), malbo:botorch_qlogehvi (secondary), scope:SCOPEOptimizer (own), scope:SCOPEOptimizer (own), scope:SCOPEOptimizer (own).

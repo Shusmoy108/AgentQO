@@ -1,14 +1,15 @@
-# STATUS (updated 2026-12-14 07:45 CST)
+# STATUS (updated 2026-12-14 12:25 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (node; 8 jobs)
-- malbo: MALBO rerun, all 17 settings x seeds 0-19 (340 jobs), 5 slots, since 07:37 CT (fairness log 126); Mac files in
-  third_party/.work/superseded/mac_malbo/ on both machines.
-- heavy: cc_gittins_3d, 1 at a time; 2 at a time once qn729 has ended (fairness log 121).
-- qn729: qnehvi, qnehvi_3d on math_tiers and x3_cross_family, 2 at a time.
+## Running now (node; 1 job, alone)
+- alone: complex_q15_7 qnehvi, qnehvi_3d, cost_aware_qnehvi, one at a time, since 11:58 CT on an empty node (fairness log
+  128-129), about 4 h ahead of schedule.
 - governor. Mac: nothing of AgentQO runs.
+- Done today: cost_aware_qnehvi, qnehvi, qnehvi_3d on the 729 tables; cc_gittins_3d incl. the 3 s5 reruns; rule 107 for
+  all 16 capped pairs, none flagged (fairness log 125, 129); MALBO rerun 340/340 on the node, Mac vs node report and item-3
+  MALBO score (fairness log 130).
 
 ## Prompt B milestones
 | milestone | state |
