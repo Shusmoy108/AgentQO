@@ -4,20 +4,22 @@
 
 ## (a) New-problem failure
 
-| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition |
-|---|---|---|---|---|---|---|---|---|
-| agentopt:cc_gittins | primary |  | 180 | 0 | 85.6% | 100.0% | 53.3% | 53.3% |
-| agentopt:cc_gittins | secondary |  | 180 | 0 | 90.0% | 100.0% | 82.8% | 82.8% |
-| agentopt:cc_gittins_3d | primary |  | 140 | 0 | 93.6% | 100.0% | 73.6% | 73.6% |
-| agentopt:cc_gittins_3d | secondary |  | 140 | 0 | 87.1% | 100.0% | 80.7% | 80.7% |
-| llmselector:official_no_diagnoser | own |  | 180 | 0 | 96.7% | 8.9% | 62.8% | 62.8% |
-| malbo:botorch_qlogehvi | primary |  | 180 | 0 | 61.7% | 10.6% | 21.7% | 21.7% |
-| malbo:botorch_qlogehvi | secondary |  | 180 | 0 | 4.4% | 10.6% | 1.7% | 1.7% |
-| scope:SCOPEOptimizer | own | 0.01 | 180 | 0 | 69.4% | 100.0% | 22.8% | 22.8% |
-| scope:SCOPEOptimizer | own | 0.02 | 180 | 0 | 68.3% | 100.0% | 28.9% | 31.1% |
-| scope:SCOPEOptimizer | own | 0.05 | 180 | 0 | 77.8% | 100.0% | 12.8% | 36.1% |
-| AQ-full | registered |  | 180 | 0 | 62.8% | - | 36.7% | 36.7% |
-| AQ-split | registered |  | 180 | 0 | 46.1% | - | 16.1% | 16.1% |
+Post hoc (fairness log 131; added after these results were seen): extra-cost share = (pick's eval cost - all-small's) / (all-large's - all-small's), mean over runs with a pick, cluster-bootstrap 95% CI over (setting, seed) as in (b); new-problem accuracy loss = all-large's new accuracy minus the pick's, in points, mean.
+
+| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition | extra-cost share [95% CI] (post hoc) | new-problem acc loss vs all-large, points (post hoc) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| agentopt:cc_gittins | primary |  | 180 | 0 | 85.6% | 100.0% | 53.3% | 53.3% | 0.524 [0.489, 0.560] | +3.84 |
+| agentopt:cc_gittins | secondary |  | 180 | 0 | 90.0% | 100.0% | 82.8% | 82.8% | 0.282 [0.240, 0.327] | +15.58 |
+| agentopt:cc_gittins_3d | primary |  | 140 | 0 | 93.6% | 100.0% | 73.6% | 73.6% | 0.464 [0.433, 0.496] | +6.76 |
+| agentopt:cc_gittins_3d | secondary |  | 140 | 0 | 87.1% | 100.0% | 80.7% | 80.7% | 0.273 [0.221, 0.327] | +15.05 |
+| llmselector:official_no_diagnoser | own |  | 180 | 0 | 96.7% | 8.9% | 62.8% | 62.8% | 0.695 [0.645, 0.747] | +5.58 |
+| malbo:botorch_qlogehvi | primary |  | 180 | 0 | 61.7% | 10.6% | 21.7% | 21.7% | 0.759 [0.722, 0.795] | +0.30 |
+| malbo:botorch_qlogehvi | secondary |  | 180 | 0 | 4.4% | 10.6% | 1.7% | 1.7% | 0.987 [0.976, 0.995] | +0.14 |
+| scope:SCOPEOptimizer | own | 0.01 | 180 | 0 | 69.4% | 100.0% | 22.8% | 22.8% | 0.776 [0.744, 0.807] | +0.25 |
+| scope:SCOPEOptimizer | own | 0.02 | 180 | 0 | 68.3% | 100.0% | 28.9% | 31.1% | 0.749 [0.715, 0.781] | +0.45 |
+| scope:SCOPEOptimizer | own | 0.05 | 180 | 0 | 77.8% | 100.0% | 12.8% | 36.1% | 0.655 [0.618, 0.690] | +1.14 |
+| AQ-full | registered |  | 180 | 0 | 62.8% | - | 36.7% | 36.7% | 0.618 [0.573, 0.664] | +1.41 |
+| AQ-split | registered |  | 180 | 0 | 46.1% | - | 16.1% | 16.1% | 0.743 [0.697, 0.787] | +0.21 |
 
 ## (b) Within-run optimism of the pick (eval run only)
 

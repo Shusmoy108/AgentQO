@@ -33,6 +33,11 @@ def batch_row(rec):
     raise KeyError(rec["method"], rec["setting"], rec["seed"], rec["eps"])
 
 
+def share_ci(ok):
+    m, lo, hi = cluster_ci(ok.cost_share.to_numpy(float), (ok.setting + "/" + ok.seed.astype(str)).to_numpy(), NB)
+    return f"{m:.3f} [{lo:.3f}, {hi:.3f}]"
+
+
 def main():
     skip = set(sys.argv[sys.argv.index("--skip") + 1:]) if "--skip" in sys.argv else set()
     tabs = {}
@@ -86,6 +91,15 @@ def main():
         out = pd.concat([out, pd.DataFrame({"method": arm, "rule": "registered", "setting": g.setting, "seed": g.seed,
                                             "pick": g.pick, "failure_common": g.failure.astype(str) == "True",
                                             "failure_own": g.failure.astype(str) == "True"})], ignore_index=True)
+    # POST HOC (fairness log 131): extra-cost share of the pick on the eval table, new-problem accuracy loss vs all-large
+    for i, rw in out[out.pick.fillna("") != ""].iterrows():
+        if rw.setting not in tabs:
+            t = SC.load_eval(rw.setting)
+            tabs[rw.setting] = (t, load_new(rw.setting, t.plans)["correct"], {p: j for j, p in enumerate(t.plans)}, None)
+        t, newc, pi, _ = tabs[rw.setting]
+        cost, p, AL, AS = t.cost.mean(1), pi[rw.pick], pi["all_large"], pi["all_small"]
+        out.loc[i, "cost_share"] = (cost[p] - cost[AS]) / (cost[AL] - cost[AS])
+        out.loc[i, "acc_loss_new"] = newc[AL].mean() - newc[p].mean()
     out.to_csv(X / "baseline_curse.csv", index=False)
 
     L = ["# Baselines' winner's curse (EXPLORATORY; fairness log 72)\n",
@@ -94,8 +108,11 @@ def main():
          "than tau (1.34 points) below all-large's; SCOPE when it is below (1 - eps) x all-large's new accuracy. "
          "Common definition: more than tau below all-large, for every method.\n",
          "## (a) New-problem failure\n",
-         "| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "Post hoc (fairness log 131; added after these results were seen): extra-cost share = (pick's eval cost - "
+         "all-small's) / (all-large's - all-small's), mean over runs with a pick, cluster-bootstrap 95% CI over (setting, "
+         "seed) as in (b); new-problem accuracy loss = all-large's new accuracy minus the pick's, in points, mean.\n",
+         "| method | rule | eps | runs | no pick | pick not all-large | all-large measured | failure, own target | failure, common definition | extra-cost share [95% CI] (post hoc) | new-problem acc loss vs all-large, points (post hoc) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
     keys = ["method", "rule", "eps"]
     out["eps"] = out["eps"].fillna("")
     for k, g in out.groupby(keys, sort=False):
@@ -103,7 +120,8 @@ def main():
         am = g.all_large_measured.dropna()
         L.append(f"| {k[0]} | {k[1]} | {k[2]} | {len(g)} | {len(g) - len(ok)} | {(ok.pick != 'all_large').mean():.1%} | "
                  + (f"{am.astype(bool).mean():.1%}" if len(am) else "-") +
-                 f" | {ok.failure_own.astype(bool).mean():.1%} | {ok.failure_common.astype(bool).mean():.1%} |")
+                 f" | {ok.failure_own.astype(bool).mean():.1%} | {ok.failure_common.astype(bool).mean():.1%} | "
+                 + share_ci(ok) + f" | {100 * ok.acc_loss_new.mean():+.2f} |")
     L += ["\n## (b) Within-run optimism of the pick (eval run only)\n",
           "d(M) - d(U): the pick's paired difference to all-large on the eval problems the method measured for the pick "
           "(M) minus the same on the other eval problems (U); picks other than all-large only. Cluster bootstrap over "
