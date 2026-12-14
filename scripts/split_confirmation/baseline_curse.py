@@ -1,7 +1,8 @@
 """EXPLORATORY (fairness log 72): baselines' 10% picks scored on the new run, and their within-run optimism.
 Reads exploratory/baseline_cells/*/*.json (baseline_record_all.py), the batch's 10% rows (results/v2/B/raw), the eval and
 new tables, and raw/runs.csv for the AQ reference rows. Writes exploratory/baseline_curse.csv and baseline_curse.md.
-    third_party/.venvs/main/bin/python scripts/split_confirmation/baseline_curse.py
+    third_party/.venvs/main/bin/python scripts/split_confirmation/baseline_curse.py [--skip family:method ...]
+--skip: methods stopped by the self-check (entry 72: a mismatch stops that method and is reported; fairness log 123).
 """
 import csv
 import json
@@ -33,11 +34,14 @@ def batch_row(rec):
 
 
 def main():
+    skip = set(sys.argv[sys.argv.index("--skip") + 1:]) if "--skip" in sys.argv else set()
     tabs = {}
     rows = []
     for f in sorted((X / "baseline_cells").glob("*/*.json")):
         rec = json.loads(f.read_text())
         s, m = rec["setting"], rec["method"]
+        if m in skip:
+            continue
         b = batch_row(rec)                       # self-check: the replay gives the batch's own 10% answer
         assert int(b["evaluations"]) == rec["evaluations"] and [p for p in b["plans"].split(";") if p] == rec["plans"], f
         if s not in tabs:
@@ -121,6 +125,8 @@ def main():
                  f"{o.n_measured.mean():.0f} | {o.n_unmeasured.mean():.0f} | {o.all_large_acc_measured.mean():.3f} | "
                  f"{o.all_large_acc_unmeasured.mean():.3f} |")
     L.append("\nSkipped for (b), pick measured on every eval problem: " + (", ".join(skipped) or "none") + ".")
+    if skip:
+        L.append("\nStopped by the self-check (entry 72; fairness log 123), not scored: " + ", ".join(sorted(skip)) + ".")
     (X / "baseline_curse.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
