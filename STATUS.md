@@ -277,7 +277,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-14 01:21 CT (31,270 files, incl. the S4b results).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-14 12:40 CT (32,045 files, incl. the MALBO node rerun; manifest covers every file).
 
 ## Waiting for the PI
 - Nothing now. (MALBO decided 2026-12-14: fairness log 126.)
