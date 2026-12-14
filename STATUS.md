@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-13 18:50 CST)
+# STATUS (updated 2026-12-14 07:40 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -24,8 +24,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 | ConfigOptimizer reproduction (node) | done: PARTIAL (46 identical 8/8; 42/44 identical for 10/14, then cache gaps); fairness log 116 |
 | complex_q15_7 qNEHVI (alone) | last |
 | analyze.py, fidelity, reproduction checks, errors, CPU seconds | after the batch |
-| item 3 parts 1 + 2 (exploratory; light methods and cc_gittins_3d) | running (3 slots), ends ~23:00 CT (fairness log 119, 120, 122) |
-| S4b | approved and tagged prereg-s4b-v1 (2026-12-13); runs after item 3, reproduction gate first |
+| item 3 parts 1 + 2 (exploratory) | recorded 1,220/1,220; scored for 4 methods (results/split_confirmation/exploratory/baseline_curse.md); MALBO stopped by the self-check (fairness log 123-124; decision 1) |
+| S4b | tagged prereg-s4b-v1; reproduction gate running on the Mac (detach.sh, nice 10) since 07:2x CT |
 | exploratory 4-hour cap, cc_gittins_3d seeds 0-1 (seed 0 only if < 26 h left), 1 at a time | LAST on the node; synced and backed up before Dec 18 18:00 CT (fairness log 101, 103) |
 
 ## Schedule (recomputed 2026-12-13 15:20 CT after fairness log 120-121; target: synced and backed up by Dec 18 18:00 CT)
@@ -263,7 +263,14 @@ At each sync, only if the Mac has > 30% free memory and normal pressure; otherwi
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-13 18:48 CT (29,697 files, incl. the item-3 recorder outputs).
 
 ## Waiting for the PI
-- Nothing now.
+1. MALBO on the large tables (fairness log 123, 124). Item 3's self-check found that MALBO's trajectory on the large
+   tables depends on the machine: on the node it is byte-identical run to run, but 14 of 40 seeds on complex_q15_7 and
+   math_tiers differ from the Mac batch at the 10% budget (evaluations and, in 8, the plan set). Its registered rows on
+   complex_q15_7, math_tiers and x3_cross_family are Mac rows (decision B; entry 92's sample had no MALBO job there).
+   Options: (a) rerun MALBO on those 3 tables on the node (60 jobs, light, ~5 CPU-h; fits next to the batch), node rows
+   replace the Mac rows as for the 5 BoTorch methods, and the Mac-vs-node difference is reported like SCOPE's (entry 100);
+   (b) keep the Mac rows and report the difference as a footnote. Recommended: (a), so every large-table BoTorch result
+   comes from one machine. Item 3 scores MALBO only after this is settled.
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
