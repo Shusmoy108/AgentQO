@@ -1,16 +1,13 @@
-# STATUS (updated 2026-12-14 01:25 CST)
+# STATUS (updated 2026-12-14 02:05 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (node; 8 jobs)
-- heavy: cc_gittins_3d, 1 at a time (21 jobs left); 2 at a time once qn729 has ended (fairness log 121).
-- qn729: qnehvi, qnehvi_3d on math_tiers and x3_cross_family, 2 at a time (41 jobs left).
-- caq: cost_aware_qnehvi on the same two tables in its own runner, 2 slots (fairness log 120; 21 jobs left; starts
-  automatically when qn729's cost_aware job in progress ends, ~15:55 CT).
-- item3 (EXPLORATORY): recorder parts 1 + 2 (CC-Gittins 2-obj and 3-obj, MALBO, SCOPE, LLMSelector), 3 slots, nice 10;
-  526 of 1,220 done. 3 recorder jobs killed by the session hangup at the switch are rerun from scratch (fairness log 122).
-- governor. Mac: nothing of AgentQO runs.
+## Running now (node; 3 jobs)
+- heavy: cc_gittins_3d, 1 at a time; 2 at a time once qn729 has ended (fairness log 121).
+- qn729: qnehvi, qnehvi_3d on math_tiers and x3_cross_family, 2 at a time.
+- governor. Done since the last update: cost_aware_qnehvi 729 pairs (fairness log 125: rule 107 none flagged), item 3
+  recording, S4b. Mac: nothing of AgentQO runs.
 
 ## Prompt B milestones
 | milestone | state |
