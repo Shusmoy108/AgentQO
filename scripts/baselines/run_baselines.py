@@ -280,15 +280,24 @@ def main():
                 status = f"exit {rc}"
             if status == "ok":
                 tmp.rename(out)
+            # final attempt of the complex_q15_7 alone phase (fairness log 134): a second memory kill (governor, or the
+            # kernel OOM killer: SIGKILL with CPU below the cap) is final; its completed budgets go to SECONDARY
+            final_mem = os.environ.get("AGENTQO_FINAL_ATTEMPT") == "1" and primary_skip and (
+                status.startswith("memory-killed") or (rc == -signal.SIGKILL and cpu < CAP_S and not killed.exists()))
+            if final_mem:
+                status = "did not complete: needs more than 187 GB"
             if a.secondary and (primary_skip or status == "time cap"):
                 if status == "ok":   # only a PRIMARY-skipped seed gets here with "ok": its full output is already sec_out
                     n = sum(1 for _ in csv.reader(out.open())) - 1
                 elif status == "time cap":   # completed budgets: the trace for cc_gittins_3d, else the adapter's .part
                     n = keep_rows(trace if nrows(trace) > nrows(tmp) else tmp, sec_out)
+                elif final_mem:   # completed budgets before the second kill (fairness log 134)
+                    n = keep_rows(tmp, sec_out)
                 else:   # interrupted (governor kill, crash, stop): nothing is filed, so it is rerun (fairness log 106)
                     n = 0
                 with lock:
                     sw.writerow([fam, m, s, key, status, round(time.time() - t0, 1), cpu, CAP_TAG, n,
+                                 "memory-killed twice: completed budgets" if final_mem else
                                  "seed 0 capped (PRIMARY: skipped)" if primary_skip else "time cap: completed budgets"])
                     slog.flush()
                     host_row(fam, m, s, key, f"SECONDARY {status}")
