@@ -4,8 +4,9 @@ Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UT
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
 ## Running now (node; 1 job, alone)
-- alone: complex_q15_7 qnehvi, qnehvi_3d, cost_aware_qnehvi, one at a time, since 11:58 CT on an empty node (fairness log
-  128-129), about 4 h ahead of schedule.
+- alone: complex_q15_7 qnehvi, qnehvi_3d, cost_aware_qnehvi, one at a time, since Dec 14 11:58 CT on an empty node
+  (fairness log 128-129). Since Dec 15 20:17 CT the solo memory rule applies (kill only below 3% free; fairness log 134);
+  scripts/baselines/node_alone_end.sh reruns any memory-killed qnehvi seed once at the end, then restores the old rule.
 - governor. Mac: nothing of AgentQO runs.
 - Done today: cost_aware_qnehvi, qnehvi, qnehvi_3d on the 729 tables; cc_gittins_3d incl. the 3 s5 reruns; rule 107 for
   all 16 capped pairs, none flagged (fairness log 125, 129); MALBO rerun 340/340 on the node, Mac vs node report and item-3
