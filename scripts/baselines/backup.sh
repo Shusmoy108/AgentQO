@@ -11,7 +11,7 @@ cp -RX third_party/.work/raw_parts "$B/third_party/.work/"; cp -X third_party/.w
 cp -RX third_party/.repro "$B/third_party/"; cp -RX results/v2/B "$B/results/v2/"
 [ -d third_party/.work/quarantine ] && cp -RX third_party/.work/quarantine "$B/third_party/.work/"
 [ -d third_party/.work/superseded ] && cp -RX third_party/.work/superseded "$B/third_party/.work/"
-for d in third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h third_party/.work/node_logs; do [ -d $d ] && cp -RX $d "$B/third_party/.work/"; done
+for d in third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h third_party/.work/node_logs third_party/.work/agentqo_peak; do [ -d $d ] && cp -RX $d "$B/third_party/.work/"; done
 [ -d third_party/.repro_node ] && cp -RX third_party/.repro_node "$B/third_party/"
 [ -d results/search/s4b ] && mkdir -p "$B/results/search" && cp -RX results/search/s4b "$B/results/search/"
 [ -d results/split_confirmation/exploratory/baseline_cells ] && mkdir -p "$B/results/split_confirmation/exploratory" && cp -RX results/split_confirmation/exploratory/baseline_cells "$B/results/split_confirmation/exploratory/"

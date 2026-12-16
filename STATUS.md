@@ -40,6 +40,7 @@ Every heavy and qNEHVI job so far ran to the 1-hour cap (~1 h wall each); estima
 | rule 107 for those pairs | done | none flagged (fairness log 129) |
 | complex_q15_7 qNEHVI, one at a time, alone | 60 | Dec 17 ~00:00 (started 11:58 Dec 14) |
 | rule 107 for those pairs (alone) | est. <= 6 | Dec 17 ~06:00 |
+| AgentQO peak-memory measurement (60 jobs, one at a time; measurement only, fairness log 136) | 60 | < 1 h after rule 107 |
 | final registered sync + verified backup | | Dec 17 ~08:00 |
 | analysis on the Mac (HB1-HB4, fidelity, reproduction, errors, CPU s per method) | | Dec 17 ~12:00 (4 h earlier than before; the MALBO rerun did not delay it) |
 | 4-hour exploratory: ~38.7 h of lease left at batch end, so seeds 0-1 (26-h rule); 6 x 4 h, 1 at a time | 6 | Dec 18 ~10:00; sync + backup ~12:00 |

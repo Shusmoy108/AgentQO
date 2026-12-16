@@ -24,7 +24,7 @@ note() {
 }
 swap_used() { awk '/^SwapTotal:/{t=$2} /^SwapFree:/{f=$2} END{print (t - f > 0) ? 1 : 0}' /proc/meminfo; }
 free_pct() { awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print int(100*a/t)}' /proc/meminfo; }
-jobs_newest_first() { ps -eo pid=,etimes=,rss=,args= | awk '/agentqo\.baselines\.adapters|baseline_record\.py/ && /--out/ && !/awk/ {print $2, $1, $3, $NF}' | sort -n; }
+jobs_newest_first() { ps -eo pid=,etimes=,rss=,args= | awk '/agentqo\.baselines\.adapters|baseline_record\.py|agentqo_peak\.py/ && /--out/ && !/awk/ {print $2, $1, $3, $NF}' | sort -n; }
 # exploratory recorder jobs (fairness log 119) go first under pressure, newest first; then the batch, newest first
 kill_order() { jobs_newest_first | grep baseline_cells; jobs_newest_first | grep -v baseline_cells; }
 kill_job() {  # pid out status free
