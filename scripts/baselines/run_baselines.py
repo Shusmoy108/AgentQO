@@ -168,6 +168,9 @@ def main():
 
     def cap_cpu():   # in the child, before exec: SIGXCPU at CAP_S CPU seconds, SIGKILL 60 s later if it is ignored
         resource.setrlimit(resource.RLIMIT_CPU, (CAP_S, CAP_S + 60))
+        if sys.platform.startswith("linux"):   # the job is always the kernel OOM killer's first choice (fairness log 135)
+            with open("/proc/self/oom_score_adj", "w") as fh:
+                fh.write("1000")
     lock, capped = threading.Lock(), {k[:3] for k in capped_jobs}
     log = log_path.open("a", newline="")
     w = csv.writer(log)

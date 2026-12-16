@@ -6,6 +6,7 @@
 #  one job's RSS > GOV_JOB_PCT (85%) of RAM -> kill it: "memory-killed: above 85% of node RAM"
 #  SOLO (fairness log 134): exactly one job and the flag third_party/.work/solo_phase -> kill only below GOV_SOLO_KILL (3%)
 #  free or once swap is used; the two rules above are off; checks every 5 s.
+# OOM (fairness log 135): every job gets oom_score_adj 1000 (the kernel OOM killer's first choice), on every check.
 # Peak memory: when a job exits, its VmHWM (read at most one check before exit) is appended to its log as "# PEAK_RSS_GB".
 # A killed job leaves no CSV, so the next runner pass reruns it (reason logged first). Every action goes to the fairness
 # log and STATUS.md on the node (copied to the Mac with the results). Never SIGSTOP: SIGTERM, then SIGKILL after 10 s.
@@ -40,6 +41,7 @@ while true; do
     [ -z "$p" ] && continue
     seen[$p]=1; LOGF[$p]=${o%.part}.log
     h=$(awk '/^VmHWM:/{print $2}' /proc/$p/status 2>/dev/null); [ -n "$h" ] && HWM[$p]=$h
+    [ "$(cat /proc/$p/oom_score_adj 2>/dev/null)" = 1000 ] || echo 1000 > /proc/$p/oom_score_adj 2>/dev/null   # fairness log 135
     [ "$rss" -gt $((4 * 1024 * 1024)) ] && line+=" | ${o#*raw_parts*/} $((rss / 1048576))GB"
     [ $solo = 0 ] && [ "$rss" -gt "$JOB_KB" ] && kill_job "$p" "$o" "memory-killed: above ${GOV_JOB_PCT}% of node RAM ($((rss / 1048576)) GB)" "$f"
   done <<< "$J"
