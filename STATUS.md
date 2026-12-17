@@ -1,4 +1,4 @@
-# STATUS (updated 2026-12-17 02:00 CST)
+# STATUS (updated 2026-12-17 08:10 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
@@ -279,7 +279,20 @@ At each sync, only if the Mac has > 30% free memory and normal pressure; otherwi
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 01:48 CT (32,312 files, final registered sync; manifest covers every file).
 
 ## Waiting for the PI
-- Nothing now. (MALBO decided 2026-12-14: fairness log 126.)
+1. cc_gittins_3d's 1-hour cap on math_tiers and x3_cross_family depends on node load (fairness log 140). Alone (exploratory
+   run), seeds 0-1 finish all 5 budgets in 3,408-3,582 CPU s; in the registered run they capped at 4/5 budgets while the
+   node ran ~38-43 jobs. The completed budgets (0.01-0.3) are byte-identical to the uncapped runs; the cap removed only the
+   natural-budget row and the PRIMARY status (seeds 1-19 "skipped after seed 0 hit the cap", present in SECONDARY).
+   Options:
+   (a) Keep the registered rows as they are, with a footnote stating the load dependence and the exploratory evidence.
+   (b) RECOMMENDED. Count the 2 pairs as not capped in PRIMARY, using the existing rows of seeds 1-19 (budgets 0.01-0.3,
+       byte-identical to an alone run) and the natural budget as missing; no new runs. Favors the baseline; footnote.
+   (c) Node confirmation like the Mac rule (a cap reached under load is not final): rerun the 16 load-capped seed-0 jobs
+       alone at the 1-hour cap (<= 16 h); a pair whose seed 0 then finishes runs seeds 1-19 alone too (cc_gittins_3d:
+       2 x 19 jobs x ~1 h = 38 h). Does not fit before Dec 18 18:00 CT (~34 h of node time left); x3 s1 finished only
+       18 s under the cap alone, so even alone the outcome is close.
+   Until you decide: no HB1-HB4 analysis. The independent parts (fidelity table, reproduction checks, error list, CPU
+   seconds and peak memory per method) can go ahead; the exploratory run ends ~10:00 CT.
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
