@@ -24,6 +24,10 @@ from agentqo.search.ground_truth import hv2, hv3, pareto_mask  # noqa: E402
 B = ROOT / "results" / "v2" / "B"
 RAW = B / "raw"
 PARTS = ROOT / "third_party" / ".work" / "raw_parts"
+SEC = ROOT / "third_party" / ".work" / "raw_parts_secondary"
+DECISION = RAW / "_primary_by_decision.txt"   # pairs counted in PRIMARY by PI decision (fairness log 142, 143)
+LITERAL = "--literal-cap" in sys.argv          # sensitivity: the cap rule as registered, decision rows left out
+OUT = B / "sensitivity_literal_cap" if LITERAL else B
 TAU = CONFIG["tau"]
 BUDGETS = [0.01, 0.05, 0.10, 0.30]
 N_SEEDS = 20                                  # registered seeds 0-19
@@ -76,9 +80,28 @@ def merge_parts() -> None:
         d.sort_values(["method", "seed", "eps", "budget"], key=lambda c: c.map(str), kind="stable").to_csv(out, index=False)
 
 
+def decision_rows(have: pd.DataFrame) -> pd.DataFrame:
+    """Rows of the pairs in _primary_by_decision.txt: seeds 0-19 from raw_parts_secondary, the listed budgets only."""
+    out = []
+    for ln in DECISION.read_text().splitlines() if DECISION.exists() else []:
+        ln = ln.split("#")[0].split()
+        if not ln:
+            continue
+        fam, m, st = ln[0].split(":")
+        assert not ((have.method == f"{fam}:{m}") & (have.setting == st)).any(), f"PRIMARY rows exist: {ln[0]}"
+        for k in range(20):
+            r = pd.read_csv(SEC / fam / m / st / f"s{k}.csv", dtype=str, keep_default_na=False)
+            r = r[r.budget.isin(ln[1:])]
+            assert sorted(r.budget) == sorted(ln[1:]), (ln[0], k, list(r.budget))
+            out.append(r)
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
 def load_raw() -> pd.DataFrame:
     fs = [f for f in glob.glob(str(RAW / "*" / "*.csv")) if "/atlas/" not in f and not f.endswith("_jobs.csv")]
     d = pd.concat([pd.read_csv(f, dtype=str, keep_default_na=False) for f in fs], ignore_index=True)
+    if not LITERAL:
+        d = pd.concat([d, decision_rows(d)], ignore_index=True)
     d["evaluations"] = d.evaluations.astype(float)
     return d
 
@@ -347,9 +370,9 @@ def main():
         d["est"] = ""
     d["est"] = d.est.fillna("")
     s = score(d, tabs)
-    (B / "metrics").mkdir(exist_ok=True)
-    (B / "hb").mkdir(exist_ok=True)
-    s.drop(columns=["plans", "est"]).to_csv(B / "metrics" / "search_metrics.csv", index=False)
+    (OUT / "metrics").mkdir(parents=True, exist_ok=True)
+    (OUT / "hb").mkdir(parents=True, exist_ok=True)
+    s.drop(columns=["plans", "est"]).to_csv(OUT / "metrics" / "search_metrics.csv", index=False)
     s["label"] = s.method.map(label)
     summ = (s[s.budget.isin([str(b) for b in BUDGETS] + ["natural"])]
             .groupby(["label", "method", "eps", "budget"])
@@ -358,28 +381,29 @@ def main():
                  eval_frac=("eval_frac", "mean"), cells_used_frac=("cells_used_frac", "mean"),
                  under_cutoff=("under_cutoff", "mean")).reset_index())
     summ = summ.merge(pooled_two_ways(s), on=["method", "eps", "budget"], how="left")
-    summ.to_csv(B / "metrics" / "pooled_by_method_budget.csv", index=False)
+    summ.to_csv(OUT / "metrics" / "pooled_by_method_budget.csv", index=False)
     per = s.groupby(["setting", "method", "eps", "budget"]).agg(
         seeds=("hv_ratio", "size"), hv_ratio=("hv_ratio", "mean"), hv_sd=("hv_ratio", "std"), igd=("igd", "mean"),
         eval_frac=("eval_frac", "mean")).reset_index()
-    per.to_csv(B / "metrics" / "per_setting.csv", index=False)
+    per.to_csv(OUT / "metrics" / "per_setting.csv", index=False)
 
     h1, diffs = hb1(s)
-    h1.to_csv(B / "hb" / "hb1.csv", index=False)
+    h1.to_csv(OUT / "hb" / "hb1.csv", index=False)
     h1ci = {b: compare(v) for b, v in diffs.items()}
     g2, det = hb2(tabs)
-    g2.to_csv(B / "hb" / "hb2_groups.csv", index=False)
+    g2.to_csv(OUT / "hb" / "hb2_groups.csv", index=False)
     own = hb2_own(d, tabs)
-    own.to_csv(B / "hb" / "hb2_own_plans.csv", index=False)
-    det.to_csv(B / "hb" / "hb2_selected.csv", index=False)
+    own.to_csv(OUT / "hb" / "hb2_own_plans.csv", index=False)
+    det.to_csv(OUT / "hb" / "hb2_selected.csv", index=False)
     h3 = hb3(d, tabs)
-    h3.to_csv(B / "hb" / "hb3_picks.csv", index=False)
+    h3.to_csv(OUT / "hb" / "hb3_picks.csv", index=False)
     h4 = hb4(tabs)
-    h4.to_csv(B / "hb" / "hb4.csv", index=False)
+    h4.to_csv(OUT / "hb" / "hb4.csv", index=False)
     con = constrained(d, tabs)
-    con.to_csv(B / "metrics" / "constrained.csv", index=False)
-    json.dump({str(k): v for k, v in h1ci.items()}, open(B / "hb" / "hb1_ci.json", "w"))
+    con.to_csv(OUT / "metrics" / "constrained.csv", index=False)
+    json.dump({str(k): v for k, v in h1ci.items()}, open(OUT / "hb" / "hb1_ci.json", "w"))
     import report
+    report.OUT = OUT
     report.write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own)
 
 

@@ -14,6 +14,7 @@ from agentqo.baselines import metrics as M  # noqa: E402
 from agentqo.baselines import tables as T  # noqa: E402
 
 B = Path(__file__).resolve().parents[2] / "results" / "v2" / "B"
+OUT = B   # analyze.py sets it (sensitivity runs write to their own folder)
 OKABE = ["#000000", "#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7"]
 STYLES = ["-", "--", ":", "-."]
 MAIN = ["agentqo", "agentopt:cc_gittins", "agentopt:ege_sh", "agentopt:ege_sr", "agentopt:ape_k", "agentopt:qnehvi",
@@ -42,7 +43,7 @@ def pick_eps(x: pd.DataFrame) -> pd.DataFrame:
 
 
 def figures(s, h1, g2, h3, con, label):
-    f = B / "figures"
+    f = OUT / "figures"
     f.mkdir(exist_ok=True)
     x = s[s.method.isin(MAIN) & s.budget.isin(["0.01", "0.05", "0.1", "0.3"])].copy()
     x["b"] = x.budget.astype(float) * 100
@@ -338,5 +339,5 @@ def write(s, summ, h1, h1ci, g2, h3, h4, con, tabs, own):
            "\nReproduction details: results/v2/B/reproduction_checks.md. Deviations: results/v2/B/fairness_log.md.\n",
            "\n## 5. Limitations\n\n", (B / "limitations.md").read_text(),
            "\n## 6. What did not run\n\n", dn]
-    (B / "summary.md").write_text("".join(out))
+    (OUT / "summary.md").write_text("".join(out))
     figures(s, h1, g2, h3, con, label)
