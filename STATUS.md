@@ -1,16 +1,13 @@
-# STATUS (updated 2026-12-14 12:25 CST)
+# STATUS (updated 2026-12-17 02:00 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (node; 1 job, alone)
-- alone: complex_q15_7 qnehvi, qnehvi_3d, cost_aware_qnehvi, one at a time, since Dec 14 11:58 CT on an empty node
-  (fairness log 128-129). Since Dec 15 20:17 CT the solo memory rule applies (kill only below 3% free; fairness log 134);
-  scripts/baselines/node_alone_end.sh reruns any memory-killed qnehvi seed once at the end, then restores the old rule.
-- governor. Mac: nothing of AgentQO runs.
-- Done today: cost_aware_qnehvi, qnehvi, qnehvi_3d on the 729 tables; cc_gittins_3d incl. the 3 s5 reruns; rule 107 for
-  all 16 capped pairs, none flagged (fairness log 125, 129); MALBO rerun 340/340 on the node, Mac vs node report and item-3
-  MALBO score (fairness log 130).
+## Running now
+- Node: nothing (governor only). All registered node work is done: alone phase 60/60 time cap, no memory kill (fairness
+  log 137); rule 107 none flagged; AgentQO peak measurement 60/60, byte-identical to the Mac rows (fairness log 138).
+  Final registered sync 00:08 CT, backup verified 01:48 CT.
+- Next: analysis on the Mac; exploratory 4-hour runs on the node (last).
 
 ## Prompt B milestones
 | milestone | state |
@@ -279,7 +276,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-16 20:13 CT (32,179 files; manifest covers every file).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 01:48 CT (32,312 files, final registered sync; manifest covers every file).
 
 ## Waiting for the PI
 - Nothing now. (MALBO decided 2026-12-14: fairness log 126.)
