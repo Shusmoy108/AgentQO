@@ -12,7 +12,7 @@ log "alone pass ended"
 need=0
 for k in $(seq 0 19); do
   [ $k = 0 ] && d=$W/raw_parts/agentopt/qnehvi/complex_q15_7 || d=$W/raw_parts_secondary/agentopt/qnehvi/complex_q15_7
-  [ -f $d/s$k.csv ] && continue
+  [ -f $d/s$k.csv ] || [ -f $W/raw_parts_secondary/agentopt/qnehvi/complex_q15_7/s$k.csv ] && continue   # a capped s0 files to SECONDARY (fairness log 137)
   need=1; mkdir -p $Q
   for x in part log killed; do [ -f $d/s$k.$x ] && mv $d/s$k.$x $Q/s$k.$x; done
   log "qnehvi s$k has no output: first attempt moved to $Q; rerun once"
