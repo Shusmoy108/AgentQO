@@ -2,6 +2,7 @@
 
     python scripts/baselines/node_rerun.py batch PHASE TIER JOBS   # phase a|b|d, tier short|long (plan.csv)
     python scripts/baselines/node_rerun.py ours JOBS               # phase c: run_ours.py, every setting
+    python scripts/baselines/node_rerun.py check138                # phase c driver check (fairness log 150)
     python scripts/baselines/node_rerun.py compare                 # node file vs the Mac file it replaced
 
 batch: moves each selected job's Mac files (raw_parts <job>.csv and .log) to third_party/.work/superseded/mac_registered/
@@ -69,6 +70,26 @@ def ours(n):
             print("ours done", s, flush=True)
 
 
+def check138():
+    """Phase c's AgentQO rows on the three large tables vs the entry-138 node rows (agentqo_peak/<s>/s<seed>.csv): every
+    (setting, seed) must match byte for byte (rows in order, without the header). Exit 1 on any difference."""
+    bad, n = [], 0
+    for s in ["complex_q15_7", "math_tiers", "x3_cross_family"]:
+        new = {}
+        for ln in (E.RAW / "agentqo" / f"{s}.csv").read_text().splitlines()[1:]:
+            new.setdefault(ln.split(",")[2], []).append(ln)
+        for seed in range(20):
+            n += 1
+            old = (W / "agentqo_peak" / s / f"s{seed}.csv").read_text().splitlines()[1:]
+            if new.get(str(seed)) != old:
+                bad.append(f"{s} s{seed}")
+    msg = f"check138: {n - len(bad)}/{n} (setting, seed) byte-identical to the entry-138 node rows" + \
+          (f"; DIFFER: {', '.join(bad)}" if bad else "")
+    (D / "check138.txt").write_text(msg + "\n")
+    print(msg)
+    sys.exit(1 if bad else 0)
+
+
 def compare():
     last = {}
     for r in csv.DictReader((E.RAW / "_jobs.csv").open()):
@@ -101,4 +122,4 @@ def compare():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    {"batch": lambda: batch(a[1], a[2], int(a[3])), "ours": lambda: ours(int(a[1])), "compare": compare}[a[0]]()
+    {"batch": lambda: batch(a[1], a[2], int(a[3])), "ours": lambda: ours(int(a[1])), "compare": compare, "check138": check138}[a[0]]()

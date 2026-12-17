@@ -17,6 +17,8 @@ T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_pa
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
 $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence third_party/.work/agentqo_peak third_party/.work/confirm_alone results/v2/B/confirm_alone \
+    results/v2/B/raw/agentqo results/v2/B/raw/ref_random_search results/v2/B/raw/ref_structural results/v2/B/raw/ref_all_small \
+    results/v2/B/raw/ref_all_large results/v2/B/node_rerun third_party/.work/superseded/mac_registered \
     -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null;
     find results/split_confirmation/exploratory/baseline_cells -name "*.json" 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
@@ -25,6 +27,17 @@ $SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/
     cp -p results/v2/B/raw/_jobs*.csv $S/raw/ && { cp -p results/v2/B/exploratory_cap4h/_jobs*.csv $S/exploratory_cap4h/ 2>/dev/null; true; } &&
     sha256sum $S/raw/_jobs*.csv $(ls $S/exploratory_cap4h/_jobs*.csv 2>/dev/null)' > "$T/snap.sha256"
 conflicts=0; : > "$T/copy.list"
+# Node reruns (fairness log 148): a Mac file the node replaced moves to superseded/mac_registered/ on the Mac too (same
+# path), only if its sha256 equals the node's moved copy; never deleted. The loop below then copies the node's new file.
+$SSH -n "$N" 'cd AgentQO/third_party/.work/superseded/mac_registered 2>/dev/null && find . -type f | sed "s|^\./||" | sort | xargs -r -d "\n" sha256sum' > "$T/macreg.sha256" || true
+moved=0
+while read -r h p; do
+  case $p in results/*) src=$p;; *) src=third_party/.work/$p;; esac
+  dst=third_party/.work/superseded/mac_registered/$p
+  if [ -e "$dst" ] || [ ! -e "$src" ]; then continue; fi
+  if [ "$(shasum -a 256 "$src" | cut -d' ' -f1)" = "$h" ]; then mkdir -p "$(dirname "$dst")"; mv "$src" "$dst"; moved=$((moved + 1))
+  else echo "CONFLICT (Mac file differs from the node's moved copy): $src"; conflicts=$((conflicts + 1)); fi
+done < "$T/macreg.sha256"
 while read -r h f; do
   case $f in
     *)
@@ -48,7 +61,7 @@ python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || 
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 if [ -s "$T/copied.sha256" ]; then shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" && ok=yes || ok=NO; else : > "$T/verify.txt"; ok=yes; fi
 [ "$snap_ok" = yes ] || ok=NO
-echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256"); job logs $(grep -c ': OK$' "$T/snap_verify.txt")/$(wc -l < "$T/snap.sha256")), conflicts=$conflicts; $T" | tee -a third_party/.work/transfer/sync.log
+echo "$(date '+%F %T') audit: node $(grep -c "^NOT COUNTED" "$T/audit.txt") / Mac $(grep -c "^NOT COUNTED" "$T/audit_mac.txt") not counted; copied $(wc -l < "$T/copy.list") files, checksums ok=$ok ($(grep -c ': OK$' "$T/verify.txt")/$(wc -l < "$T/copied.sha256"); job logs $(grep -c ': OK$' "$T/snap_verify.txt")/$(wc -l < "$T/snap.sha256")), conflicts=$conflicts, Mac rows moved to mac_registered $moved; $T" | tee -a third_party/.work/transfer/sync.log
 memfree=$(memory_pressure 2>/dev/null | awk '/free percentage/{gsub("%","",$NF); print $NF+0}'); press=$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null)
 if [ "$ok" = yes ] && [ "${NO_BACKUP:-0}" != 1 ] && [ -d /Volumes/Shusmoy ]; then
   if [ "${memfree:-0}" -gt 30 ] && [ "${press:-0}" = 1 ]; then taskpolicy -b nice -n 15 scripts/baselines/backup.sh
