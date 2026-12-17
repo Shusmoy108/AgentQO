@@ -292,7 +292,7 @@ A BACKUP WARNING line appears here if no complete verified backup exists for 24 
        2 x 19 jobs x ~1 h = 38 h). Does not fit before Dec 18 18:00 CT (~34 h of node time left); x3 s1 finished only
        18 s under the cap alone, so even alone the outcome is close.
    Until you decide: no HB1-HB4 analysis. The independent parts (fidelity table, reproduction checks, error list, CPU
-   seconds and peak memory per method) can go ahead; the exploratory run ends ~10:00 CT.
+   seconds and peak memory per method) can go ahead; the exploratory run ended 09:5x CT, 6/6 ok (fairness log 141); the node is idle.
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
