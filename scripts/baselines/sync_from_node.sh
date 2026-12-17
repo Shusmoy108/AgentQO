@@ -16,7 +16,7 @@ N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
 T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_party/.work/node_logs
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
-$SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence third_party/.work/agentqo_peak \
+$SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap4h results/v2/B/equivalence third_party/.work/agentqo_peak third_party/.work/confirm_alone results/v2/B/confirm_alone \
     -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null;
     find results/split_confirmation/exploratory/baseline_cells -name "*.json" 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
@@ -41,7 +41,7 @@ while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_j
   mkdir -p "$(dirname "$d")"; rsync -a -e "$SSH" "$N:AgentQO/$f" "$d"
   if [ "$(shasum -a 256 "$d" | cut -d' ' -f1)" = "$h" ]; then echo "$d: OK" >> "$T/snap_verify.txt"; else echo "$d: FAILED" >> "$T/snap_verify.txt"; snap_ok=NO; fi
 done < "$T/snap.sha256"
-$SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h agentqo_peak -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
+$SSH "$N" 'cd AgentQO/third_party/.work && find run_baselines*.log governor.log equivalence*.log determinism*.log raw_parts raw_parts_secondary exploratory_cap4h agentqo_peak confirm_alone -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 $SSH "$N" 'cd AgentQO/third_party/.repro_node && tar cf - scope/*.txt scope_cfg/*.txt 2>/dev/null' | tar xf - -C third_party/.work/node_logs || true
 $SSH "$N" 'cd AgentQO && find results/split_confirmation/exploratory/baseline_cells third_party/.work/baseline_record*.log -name "*.log" -o -name "*.killed" 2>/dev/null | tar cf - -T -' | tar xf - -C third_party/.work/node_logs || true
 python3 scripts/baselines/audit_outputs.py --apply > "$T/audit_mac.txt" 2>&1 || echo "MAC AUDIT FAILED"   # same rule on the Mac copies
