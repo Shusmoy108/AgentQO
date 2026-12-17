@@ -1,17 +1,19 @@
-# STATUS (updated 2026-12-17 16:30 CST)
+# STATUS (updated 2026-12-17 17:15 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
 ## Running now
-- Node: ege_sr_3d complex_q15_7 s0 alone test (fairness log 143), since 16:17 CT, ends by 20:17 CT; nothing else runs
-  meanwhile. Mac: nothing (analysis moved to the node at the PI's request).
-- Node clean checkout ~/aq_analysis at 19969540c with the Mac's full data set: 31,987 files, sha256 verified 31,987/31,987,
-  same count per folder on both machines; nothing on the Mac moved or deleted.
-- Next on the node, in order: ege rule applied; error list and file audit (report by Dec 18 12:00 CT, incl. node-only
-  methods); extended Mac vs node check (314 jobs, <= 8 at a time; fairness log 144) alongside the registered analysis
-  (HB1-HB4 with (b) primary, literal rule (a) as sensitivity, fidelity, reproduction, CPU s and peak memory per method);
-  sync back with sha256, verified backup, commit and push; final sync and node check before Dec 19 00:43 CT.
+- Node: ege_sr_3d complex_q15_7 s0 alone test (fairness log 143), since 16:17 CT, ends by 20:17 CT; nothing else runs.
+  Mac: nothing.
+- NODE-ONLY RULE (fairness log 146): every paper result comes from the node. Lease now ends Dec 21 17:43 CT (145).
+  No HB1-HB4 analysis is run or read on the current rows.
+- Next on the node (fairness log 147-149; count in results/v2/B/node_rerun/count.md): ege rule applied; then reruns of
+  the 2,467 Mac-run batch jobs: (a) entry 144's 314-job sample, (b) 222 more on the three large tables, (c) AgentQO and
+  the fixed references (run_ours.py, 17 settings), (d) 1,931 others, method by method; short jobs 48 at a time, long
+  (>= 600 s) 8 at a time; estimate about 1 h. Then (e) HS1/HS1-B, item 3 scoring and S4b from node rows; then the
+  registered analysis from node rows only. Mac files move to superseded/mac_registered/ (never deleted).
+- Report due Dec 18 12:00 CT: count, progress, per-method table (rerun / identical / within 1e-9 / differs / capped).
 
 ## Prompt B milestones
 | milestone | state |
