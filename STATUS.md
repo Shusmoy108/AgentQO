@@ -1,13 +1,17 @@
-# STATUS (updated 2026-12-17 08:10 CST)
+# STATUS (updated 2026-12-17 16:30 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
 ## Running now
-- Node: nothing (governor only). All registered node work is done: alone phase 60/60 time cap, no memory kill (fairness
-  log 137); rule 107 none flagged; AgentQO peak measurement 60/60, byte-identical to the Mac rows (fairness log 138).
-  Final registered sync 00:08 CT, backup verified 01:48 CT.
-- Next: analysis on the Mac; exploratory 4-hour runs on the node (last).
+- Node: ege_sr_3d complex_q15_7 s0 alone test (fairness log 143), since 16:17 CT, ends by 20:17 CT; nothing else runs
+  meanwhile. Mac: nothing (analysis moved to the node at the PI's request).
+- Node clean checkout ~/aq_analysis at 19969540c with the Mac's full data set: 31,987 files, sha256 verified 31,987/31,987,
+  same count per folder on both machines; nothing on the Mac moved or deleted.
+- Next on the node, in order: ege rule applied; error list and file audit (report by Dec 18 12:00 CT, incl. node-only
+  methods); extended Mac vs node check (314 jobs, <= 8 at a time; fairness log 144) alongside the registered analysis
+  (HB1-HB4 with (b) primary, literal rule (a) as sensitivity, fidelity, reproduction, CPU s and peak memory per method);
+  sync back with sha256, verified backup, commit and push; final sync and node check before Dec 19 00:43 CT.
 
 ## Prompt B milestones
 | milestone | state |
@@ -279,20 +283,7 @@ At each sync, only if the Mac has > 30% free memory and normal pressure; otherwi
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 11:36 CT (32,334 files, incl. all 6 exploratory 4-hour jobs; manifest covers every file).
 
 ## Waiting for the PI
-1. cc_gittins_3d's 1-hour cap on math_tiers and x3_cross_family depends on node load (fairness log 140). Alone (exploratory
-   run), seeds 0-1 finish all 5 budgets in 3,408-3,582 CPU s; in the registered run they capped at 4/5 budgets while the
-   node ran ~38-43 jobs. The completed budgets (0.01-0.3) are byte-identical to the uncapped runs; the cap removed only the
-   natural-budget row and the PRIMARY status (seeds 1-19 "skipped after seed 0 hit the cap", present in SECONDARY).
-   Options:
-   (a) Keep the registered rows as they are, with a footnote stating the load dependence and the exploratory evidence.
-   (b) RECOMMENDED. Count the 2 pairs as not capped in PRIMARY, using the existing rows of seeds 1-19 (budgets 0.01-0.3,
-       byte-identical to an alone run) and the natural budget as missing; no new runs. Favors the baseline; footnote.
-   (c) Node confirmation like the Mac rule (a cap reached under load is not final): rerun the 16 load-capped seed-0 jobs
-       alone at the 1-hour cap (<= 16 h); a pair whose seed 0 then finishes runs seeds 1-19 alone too (cc_gittins_3d:
-       2 x 19 jobs x ~1 h = 38 h). Does not fit before Dec 18 18:00 CT (~34 h of node time left); x3 s1 finished only
-       18 s under the cap alone, so even alone the outcome is close.
-   Until you decide: no HB1-HB4 analysis. The independent parts (fidelity table, reproduction checks, error list, CPU
-   seconds and peak memory per method) can go ahead; the exploratory run ended 09:5x CT, 6/6 ok (fairness log 141); the node is idle.
+- Nothing now. Entry 140 decided: option (b) (fairness log 142); ege_sr_3d rule (143); extended Mac vs node check (144).
 
 ## Load rule and audit (pre-registered: fairness log 107, 108; first application: 109)
 - Audit: all output files count (node 5,952 PRIMARY + 58 SECONDARY; Mac 5,950 + 37); nothing moved. Runs at every sync
