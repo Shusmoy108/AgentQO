@@ -276,7 +276,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 01:48 CT (32,312 files, final registered sync; manifest covers every file).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 09:33 CT (32,332 files, incl. the first 5 exploratory 4-hour jobs; manifest covers every file).
 
 ## Waiting for the PI
 1. cc_gittins_3d's 1-hour cap on math_tiers and x3_cross_family depends on node load (fairness log 140). Alone (exploratory
