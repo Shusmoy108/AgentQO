@@ -1,19 +1,16 @@
-# STATUS (updated 2026-12-17 17:15 CST)
+# STATUS (updated 2026-12-17 18:05 CST)
 
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
 ## Running now
-- Node: ege_sr_3d complex_q15_7 s0 alone test (fairness log 143), since 16:17 CT, ends by 20:17 CT; nothing else runs.
-  Mac: nothing.
-- NODE-ONLY RULE (fairness log 146): every paper result comes from the node. Lease now ends Dec 21 17:43 CT (145).
-  No HB1-HB4 analysis is run or read on the current rows.
-- Next on the node (fairness log 147-149; count in results/v2/B/node_rerun/count.md): ege rule applied; then reruns of
-  the 2,467 Mac-run batch jobs: (a) entry 144's 314-job sample, (b) 222 more on the three large tables, (c) AgentQO and
-  the fixed references (run_ours.py, 17 settings), (d) 1,931 others, method by method; short jobs 48 at a time, long
-  (>= 600 s) 8 at a time; estimate about 1 h. Then (e) HS1/HS1-B, item 3 scoring and S4b from node rows; then the
-  registered analysis from node rows only. Mac files move to superseded/mac_registered/ (never deleted).
-- Report due Dec 18 12:00 CT: count, progress, per-method table (rerun / identical / within 1e-9 / differs / capped).
+- Node (tmux "rerun", third_party/.work/node_rerun.log, commit 5ad0ffccf, since 18:00 CT): reruns of every Mac-produced
+  row (fairness log 146-150): (a) 311 short at 48 + 3 long at 8, (b) 222, (c) run_ours.py 17 settings + check138 (stop
+  if the 60 rows differ from entry 138), (d) 1,931, then compare. Estimate: done around 20:00-21:00 CT. Then (e) HS1/HS1-B,
+  item 3 scoring, S4b from node rows; then the registered analysis from node rows only.
+- ege_sr_3d complex_q15_7 alone test done (fairness log 151): 4,669 CPU s > 3,600, the pair stays capped.
+- Mac: sync and verified backup running (18:00 CT). No HB1-HB4 analysis is run or read on the current rows.
+- Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT. Report due Dec 18 12:00 CT.
 
 ## Prompt B milestones
 | milestone | state |
