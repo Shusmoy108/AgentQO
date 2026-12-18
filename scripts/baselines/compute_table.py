@@ -3,7 +3,7 @@ errors.csv and compute.md.
   - final status per job: last _jobs.csv row (PRIMARY) and last _jobs_secondary.csv row (SECONDARY)
   - host: last _jobs_host.csv row; jobs without one ran before host rows existed (their runner log says where)
   - CPU seconds: the runner logs' "cpu X" (Mac third_party/.work/run_baselines*.log, node node_logs/run_baselines*.log), last
-    line per job; jobs from the wall-clock era have none
+    line per job, node_rerun*.log (the node reruns of Mac jobs) read last; jobs from the wall-clock era have none
   - peak memory: exact "# PEAK_RSS_GB" (VmHWM) lines in job logs where present; else the governor's 30-s RSS samples
     (node_logs/governor.log; integer GiB, lower bound; the governor logs a job only above 4 GiB, so an empty
     value means never above 4 GiB on the node, or a job that ran on the Mac)
@@ -40,7 +40,9 @@ def main():
     h = h.drop_duplicates(KEY, keep="last")[KEY + ["host"]]
 
     cpu = {}
-    for f in sorted(glob.glob(str(W / "run_baselines*.log"))) + (sorted(glob.glob(str(N / "run_baselines*.log"))) if N != W else []):
+    logs = sorted(glob.glob(str(W / "run_baselines*.log"))) + (sorted(glob.glob(str(N / "run_baselines*.log"))) if N != W else [])
+    logs += sorted(glob.glob(str(N / "node_rerun*.log")))   # the node reruns of Mac jobs (fairness log 149), read last
+    for f in logs:
         for ln in open(f, errors="replace"):
             m = LINE.match(ln)
             if m:
