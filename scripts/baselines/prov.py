@@ -185,12 +185,16 @@ def run(g):
             print(f"# exit {rc}", file=fh, flush=True)
             if rc:
                 return rc
+    return compare(g, c, w, log, copied, t0)
+
+
+def compare(g, c, w, log, copied, t0):
     mod, new = changed(w)
     rows = []
     for p in mod:
         f = w / p
-        old = git("show", f"{c}:{p}", cwd=w)
-        v, d = verdict(old, f.read_text(errors="replace")) if f.exists() else ("missing", "deleted by rerun")
+        old = subprocess.run(["git", "show", f"{c}:{p}"], cwd=w, capture_output=True).stdout
+        v, d = verdict_bytes(old, f.read_bytes()) if f.exists() else ("missing", "deleted by rerun")
         if any(x.split(":", 1)[1] == p for x in copied):   # an upstream group's node output, counted there
             v, d = "upstream", f"copied from the upstream rerun ({v}: {d})"
         rows.append([g, p, v, d])
@@ -206,6 +210,24 @@ def run(g):
     print(f"{g}: {len(mod)} tracked outputs changed ({sum(r[2] == 'within 1e-9' for r in rows)} within 1e-9, "
           f"{sum(r[2] == 'differs' for r in rows)} differ), {rewritten} tracked files rewritten, {len(new)} new untracked files; {tracked} tracked files")
     return 0
+
+
+def compare_only(g):
+    """Redo only the comparison of a finished group (fairness log 164): copied files from its run.log, start time from
+    the worktree's creation."""
+    c, w, log = G[g][0], WT / g, OUT / g
+    copied = [ln.split(" ", 2)[2].strip() for ln in (log / "run.log").read_text().splitlines() if ln.startswith("# copied ")]
+    return compare(g, c, w, log, copied, (w / ".git").stat().st_mtime)
+
+
+def verdict_bytes(old: bytes, new: bytes):
+    try:
+        o, n = old.decode(), new.decode()
+    except UnicodeDecodeError:
+        return "differs", "binary file"
+    if o != n and sorted(o.splitlines()) == sorted(n.splitlines()):
+        return "same rows, other order", "identical lines in another order"
+    return verdict(o, n)
 
 
 def export():
@@ -247,6 +269,9 @@ if __name__ == "__main__":
         summary()
     elif a[0] == "export":
         export()
+    elif a[0] == "compare":
+        for g in a[1:]:
+            compare_only(g)
     else:
         for g in a[1:]:   # in order; stop at the first failure
             if run(g):
