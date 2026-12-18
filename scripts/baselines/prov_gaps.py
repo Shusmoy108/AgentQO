@@ -31,12 +31,17 @@ for g in prov.G:
         f = w / p
         if f.is_file() and f.stat().st_mtime >= born:
             node.setdefault(p, set()).add(sha(f.read_bytes()))
+pe = int(subprocess.run(["stat", "-c", "%W", str(prov.ROOT / "third_party/.work/phase_e.log")], capture_output=True,
+                        text=True).stdout)   # phase (e) wrote its node outputs into this checkout (fairness log 152)
 rows = []
 files = subprocess.run(["git", "ls-files", *TREES], cwd=prov.ROOT, capture_output=True, text=True).stdout.split()
 files += [p for p in subprocess.run(["git", "ls-files", "results/v2"], cwd=prov.ROOT, capture_output=True,
                                     text=True).stdout.split() if p.endswith(SUMMARY)]
 for p in sorted(set(files)):
-    h = sha((prov.ROOT / p).read_bytes())
+    h = sha(subprocess.run(["git", "show", f"HEAD:{p}"], cwd=prov.ROOT, capture_output=True).stdout)
+    f = prov.ROOT / p
+    if f.is_file() and f.stat().st_mtime >= pe:
+        node.setdefault(p, set()).add(sha(f.read_bytes()))
     v = "node identical" if h in node.get(p, ()) else "node changed" if p in node else "GAP"
     rows.append([p, v])
 with (prov.OUT / "gaps.csv").open("w", newline="") as fh:
