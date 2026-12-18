@@ -5,6 +5,18 @@ our tables. All commands are in `scripts/baselines/reproduction_checks.sh`; `scr
 the CC-Gittins and SCOPE numbers below from the logs. CPU only; no API key was set in any environment. Run 2026-12-11 on
 macOS arm64, Python 3.12.1 (environments in `results/v2/B/envs/`).
 
+NODE RERUN (governs; fairness log 157): every check below was rerun on the Chameleon node (agentqo-test, Linux x86_64,
+Python 3.12.1, same pinned commits) into third_party/.repro_node/ (scripts/baselines/node_repro.sh; SCOPE and
+ConfigOptimizer: entries 93, 115, 116; CC-Gittins paper runner g0: 2026-12-12). Node results, by row: CC-Gittins paper
+runner PASS at all four targets (stackoverflow 10%: 0.9633/0.975, 30%: 1.0/1.0; hotpotqa 10%: 0.9685/0.5733, 30%:
+0.9848/0.7433; repro_summary.json); cost-aware Pareto runner: all 11 result files identical to the Mac's apart from
+timing fields; CC-Gittins tests 432 passed; RandomSearcher 10/10 identical in order; SCOPEOptimizer and ConfigOptimizer
+as in their rows (node); LLMSelector 0.954167, same allocation; MALBO finishes, best performance 2.780 at cost 8.628
+(as on the Mac); Atlas: 56 tests pass, its check exits 1 with 19 of 25 files identical and 6 differing (the Mac's 5 plus
+VIC_profiling_cost.csv, whose top5_overlap column differs: tied profiling costs ranked in another order), and
+VIE_slo_sweep_map.csv not produced (QUICK); Atlas example: plan found, p99 420 ms. Our adapter and table tests: 61 passed
+(pytest_baselines.txt).
+
 | baseline | command (from the repo root) | expected (source) | got | result |
 |---|---|---|---|---|
 | CC-Gittins | `python -m experiments.combined_objective.run_two_direction_ablation --benchmarks stackoverflow hotpotqa --seed {42..61}` (in third_party/agentopt; the paper runner, default pair exact_axes, finite_benchmark_mean) | Pareto precision / recall at 10% and 30% of exhaustive cost, 20 seeds (paper, sec. 5.2): Stack Overflow 0.97/0.98 and 1.00/1.00; HotpotQA 0.97/0.58 and 0.99/0.74 | Stack Overflow 0.963/0.975 (20 runs) and 1.000/1.000 (18 runs reach 30%); HotpotQA 0.969/0.573 and 0.985/0.743 | PASS (every value within 0.01, the paper's rounding; largest gap 0.007) |
