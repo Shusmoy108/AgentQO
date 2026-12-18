@@ -18,8 +18,11 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
      generations) was computed on the Mac with no committed script. Options: (a) write a small node script that calls
      the frozen methods with gens = 5, 10, 25, 50, 100 (30 seeds x 5 budgets, math_q15_7) and compare; (b) report it
      as a Mac-made tuning step outside the paper's numbers; (c) drop it from the paper.
-- Second provenance wave running on the node (fairness log 165): latsim rev1/rev2/matched/report with the commands
-  REPORT.md documents, then 8 search groups (scalability, sweeps, S6a/S6b, new settings, size-priced, S5d, ground truth).
+  3. May HB1-HB4 run now? Its inputs (provenance rows 1, 2, 18) are all node; questions 1-2 do not touch it. Your rule
+     says it runs when every row says node, so it waits for your answer.
+- REPORT for Dec 18 12:00 CT: results/v2/B/report_20261218.md. Provenance: results/provenance.md (every reproducible row
+  now "node"); every changed number with old and new values: results/v2/B/provenance/CHANGED.md. No registered verdict
+  changed.
 - Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT. Report due Dec 18 12:00 CT.
 
 ## Prompt B milestones
