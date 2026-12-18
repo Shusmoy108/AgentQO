@@ -105,6 +105,7 @@ G = {
         "{py} scripts/search/size_priced.py"]),
     "search_s5d": ("1dd2659f5", ["search_new"], ["{py} scripts/search/s5d.py"]),
     "search_gt": ("0c4c4c18e", [], [   # HOME: links standing in for the Mac mirror ~/AgentQO_results/v2 (VM-A, VM-B)
+        f"mv results/v2/P6_X/{x} results/v2/P6_X/{x}.committed && "   # else cost_report.py writes <dir>_2 (no overwrite)
         f"{{py}} scripts/v2/cost_report.py --calls {c} --output-dir results/v2/P6_X/{x}" for x, c in P6X] + [   # P6_X/README.md
         "HOME=$PWD/.provhome {py} tools_lease/search_gt.py results/v2/P6/search_ground_truth.md"]),
 }
@@ -190,8 +191,8 @@ def run(g):
             (b / "vm-A/results/v2").symlink_to(w / "results/v2")
         for d in (w / "results/v2").iterdir():   # <phase>_vmB, or <phase> where only VM-B ran it (P3: fairness log 166)
             n = d.name[:-4] if d.name.endswith("_vmB") else d.name
-            if d.is_dir() and (d.name.endswith("_vmB") or not (w / f"results/v2/{n}_vmB").exists()) \
-                    and not (b / "vm-B/results/v2" / n).exists():
+            if d.is_dir() and (d.name.endswith("_vmB") or n in ("P3", "P4", "P4b")) \
+                    and not (b / "vm-B/results/v2" / n).exists():   # VM-B-only phases in search_gt.py's SET
                 (b / "vm-B/results/v2" / n).symlink_to(d)
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
         h = w / ".provhome"
