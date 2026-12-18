@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 B, W = ROOT / "results/v2/B", ROOT / "third_party/.work"
 N = W / "node_logs" if (W / "node_logs").is_dir() else W   # on the node itself its logs live directly under .work
 KEY = ["family", "method", "setting", "job"]
-LINE = re.compile(r"^(\S+) (\S+) (\S+) (s\d+\S*) (SECONDARY )?(.+?) ([\d.]+) cpu ([\d.]+)\s*$")
+LINE = re.compile(r"^(\S+) (\S+) (\S+) (s\d+\S*|all) (SECONDARY )?(.+?) ([\d.]+) cpu ([\d.]+)\s*$")
 GOV = re.compile(r"\| (?:raw_parts(?:_secondary)?/)?(\w+)/(\w+)/(\w+)/(s\d+\S*)\.part (\d+)GB")
 
 
