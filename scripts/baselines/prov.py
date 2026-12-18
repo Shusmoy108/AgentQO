@@ -11,6 +11,7 @@ Comparison per tracked output the rerun changed: within 1e-9 (same text apart fr
 differs; an output the rerun left byte-identical does not appear in `git status` and counts as identical.
 """
 import csv
+import gzip
 import json
 import os
 import re
@@ -140,6 +141,12 @@ def run(g):
             if p.endswith("DONE") and h == EMPTY and f.parent.is_dir() and not f.exists() and not own:
                 f.touch()
                 done += 1
+    unz = 0   # large record files are stored gzipped in git; the lease had them unpacked (fairness log 161)
+    for z in git("ls-files", "results/*.csv.gz", cwd=w).splitlines():
+        f = w / z[:-3]
+        if not f.exists():
+            f.write_bytes(gzip.decompress((w / z).read_bytes()))
+            unz += 1
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
         h = w / ".provhome"
         (h / "AgentQO_results/v2/vm-A/results").mkdir(parents=True, exist_ok=True)
@@ -166,7 +173,7 @@ def run(g):
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
     with (log / "run.log").open("a") as fh:
         print(f"# GROUP {g} commit={head} host={os.uname().nodename} runner={git('rev-parse', 'HEAD').strip()} "
-              f"upstream copied={len(copied)} DONE markers restored={done}", file=fh, flush=True)
+              f"upstream copied={len(copied)} DONE markers restored={done} unpacked={unz}", file=fh, flush=True)
         for x in copied:
             print(f"# copied {x}", file=fh)
         t0 = time.time()
