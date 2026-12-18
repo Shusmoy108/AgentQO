@@ -1,7 +1,7 @@
 """AgentQO peak-memory measurement (fairness log 136; measurement only, changes no result).
 Frozen AgentQO from a git worktree at 680d17b7e, one (setting, seed) per process, one at a time, on the node.
 
-    python scripts/baselines/agentqo_peak.py all [SETTING:SEED] [--out-dir D]   # node: the 60 jobs, one at a time
+    python scripts/baselines/agentqo_peak.py all [SETTING:SEED] [--out-dir D] [--all-settings]   # node: the 60 jobs (or all 340), one at a time
     python scripts/baselines/agentqo_peak.py job SETTING SEED --out F.part   # one job (started by "all")
     python scripts/baselines/agentqo_peak.py report                   # Mac, after the sync: compute csv + byte check
 
@@ -135,6 +135,8 @@ def report():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--all-settings" in a:   # fairness log 154: every setting (the 60 jobs of entry 136 exist and are skipped)
+        SETTINGS = sorted(p.stem for p in (ROOT / "results/v2/B/raw/agentqo").glob("*.csv"))
     if a[0] == "job":
         job(a[1], int(a[2]), a[a.index("--out") + 1])
     elif a[0] == "all":
