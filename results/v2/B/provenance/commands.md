@@ -16,6 +16,7 @@ PYTHONPATH = the worktree, RLIMIT_CPU 3,600 s per command. Upstream groups' node
 | x1c_phi_fit | c444e4f38 | - | `{py} scripts/h4_fit.py fit --grid results/v2/X1c/phi/grid --out results/v2/X1c/phi/fit > results/v2/X1c/phi/fit/fit_stdout.txt && {py} scripts/h4_fit.py fit-mps --grid results/v2/X1c/phi/grid --p2 results/v2/X1c/phi/p2 --out results/v2/X1c/phi/fit/mps_fit.json > results/v2/X1c/phi/fit/fit_mps_stdout.txt` |
 | p6 | bfb01b10e | - | `V2_BACKEND=fake V2_PUSH=0 PYTHON={py} scripts/v2/run_phase.sh P6` |
 | x11 | 8dfe3ee6e | - | `HOME=$PWD/.provhome {py} tools_lease/x11_h_analysis.py results/v2/X11` |
+| placement | b5da45d94 | - | `{py} scripts/baselines/resummarize.py`<br>`{py} scripts/v2/summarize_phase.py report results/v2/P5` |
 | search_run | fcd294d8a | - | `{py} scripts/search/run_search.py --seeds 30 --workers 8` |
 | search_s5 | b0d6015bd | search_run | `{py} scripts/search/s5_rescore.py` |
 | search_exploratory | fb91773d5 | search_run, search_s5 | `{py} scripts/search/exploratory.py --seeds 30 --workers 8` |

@@ -63,6 +63,8 @@ G = {
         "V2_BACKEND=fake V2_PUSH=0 PYTHON={py} scripts/v2/run_phase.sh P6"]),
     "x11": ("8dfe3ee6e", [], [   # HOME: links standing in for the Mac mirror ~/AgentQO_results/v2 and ~/AgentQO_x
         "HOME=$PWD/.provhome {py} tools_lease/x11_h_analysis.py results/v2/X11"]),
+    "placement": ("b5da45d94", [], [   # provenance row 6: Table P5, MPS results; every placement summary latsim/P6 read
+        "{py} scripts/baselines/resummarize.py", "{py} scripts/v2/summarize_phase.py report results/v2/P5"]),
     "search_run": ("fcd294d8a", [], ["{py} scripts/search/run_search.py --seeds 30 --workers 8"]),
     "search_s5": ("b0d6015bd", ["search_run"], ["{py} scripts/search/s5_rescore.py"]),
     "search_exploratory": ("fb91773d5", ["search_run", "search_s5"], ["{py} scripts/search/exploratory.py --seeds 30 --workers 8"]),
