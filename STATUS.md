@@ -3,23 +3,17 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-18 08:45 CT)
-- PI answers 4 and 5 logged (fairness log 172): the paper's interaction errors use the clipped estimator and held-out
-  plans (provenance.md row 8); the Dec 18 package is in ~/Downloads/AgentQO_ICML_Draft_Dec18/ (no paper file edited).
-- PAPER NUMBER AUDIT DONE: results/v2/B/paper_audit_20261218.md (every number in the seven files, with its node source).
-  11 mismatches (M1-M11) and 3 numbers with no node source (N1-N3), listed at the top:
-  M1 AgentQO "4.8 CPU-s" is a Mac-made file (node: 3.1); M2 verifier-only 0.81 (node 0.790); M3 researcher -8.5 (node
-  -9.0); M4 "up to 16 points on math" (node: 21.5 on math_q3_14); M5 run-to-run "1-2.6" (node 0.1-2.6); M6 structural
-  rule "24-28" on coding (node: 0 and 8); M7 "9.4 -> 7.5" (node 7.446 -> 7.4); M8 "up to 0.07" (0.075); M9 1,024-plan
-  space not tied at 1%; M10 three-tier also wins at 1%; M11 Atlas flags six files, not five. N1 "15 of 17 settings ...
-  one to three agents", N2 "six settings, 0.8 / 1.0 / 3.4", N3 "verifier helps on 20-37%": no node output computes them.
-- Final sync, node coverage check (fairness log 173: 706 node-only files to copy, 2,466 job-log conflicts per the PI
-  rule), then a verified backup: running.
-- IS THE NODE STILL NEEDED? Only for N1-N3: if the paper keeps any of them, each needs a small committed script run on
-  the node (your rule). If they are cut or reworded, the node is not needed once the coverage fix and its backup are
-  verified (time stamp to follow here). Every other mismatch has its node value already.
-- OPEN QUESTION 6 for the PI: keep N1-N3 (then I compute them on the node, about 1 hour) or drop them?
-- Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT.
+## Running now (updated 2026-12-18 09:10 CT)
+- PI decision on N1-N3 logged (fairness log 174). N2 replaced by HB4 in the paper. N1 and N3 computed on the node
+  (scripts/v2/n1_n3.py, 776cdaff3; results/v2/n1_n3/):
+  N1: 16 of 17 settings (v2 and the paper: 15 of 17), only hotpot_iso_q15_7 has no qualifying plan; extra-cost share
+  median 36.5% (v2 about 35%), range 10.8-52.7% (v2 5-53%).
+  N3: helps 20.5-36.5% (paper 20-37%), HotpotQA aggregator 16.5%; hurts 0.5-5.5%. Same as v2.
+- Dec 18b package audited (results/v2/B/paper_audit_20261218b.md): every changed line matches its node source; M1-M11, N2,
+  N4 and F1 are closed. ONE MISMATCH LEFT: intro.tex:32 says "15 of 17 settings"; the node gives 16 of 17.
+- Final sync, node coverage fix (fairness log 173) and a verified backup: running; the node is no longer needed once
+  they verify (time stamp to follow here).
+- Lease ends Dec 21 17:43 CT (fairness log 145).
 
 ## Prompt B milestones
 | milestone | state |
