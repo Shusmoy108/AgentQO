@@ -3,28 +3,24 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-17 22:05 CT)
-- DONE on the node (fairness log 153-162): all 2,467 Mac-run baseline jobs rerun (none capped on node only; all identical
-  except 21 BayesianOptimizer rows, 8 within 1e-9, 13 differ); check138 60/60; tables, matrices, atlas identical; phase (e)
-  (split confirmation, item 3, S4b) identical apart from logs and the 9 BayesianOptimizer merged files; provenance groups
-  h4grid fits, X1c Phi fit, placement (Table P5, MPS), P6, X11 identical or within 1e-9 (max 2.2e-16); reproduction checks
-  and 61 adapter tests rerun on the node.
-- DONE on the node (fairness log 163-168): compute table from node logs; second provenance wave (latsim with
-  REPORT.md's commands, S5d, S6a/S6b, scalability, sweeps, new and size-priced settings, P6_X costs, search ground
-  truth); reproduction checks incl. CC-Gittins tests (432 passed). Nothing is running on the node now.
-- Mac: sync of node outputs done 20:29 (2,833 files, sha256 ok); verified SSD backup, replace-sync and a second backup
-  running. Last verified backup before this: Dec 17 11:36 CT. No HB1-HB4 result has been run or read.
+## Running now (updated 2026-12-17 23:10 CT)
+- HB1-HB4 DONE on the node from node rows only (fairness log 169; commit 6fb424fac): HB1 pooled PASS, HB1 X11 FAIL,
+  HB2 PASS, HB3 pooled FAIL, HB3 X11 FAIL, HB4 all FAIL (17/18; hotpot_iso_q15_7 k = 2), HB4 X11 PASS. No verdict differs
+  between option (b) and the literal rule (a). Detail at the top of results/v2/B/report_20261218.md.
+- RQ2 interaction errors DONE on the node (scripts/v2/interaction_errors.py; results/v2/interaction/). Maxima match v3
+  only with the unclipped additive estimate (30.5, 25.0, 25.3); several means differ from v3 (flagged in the report, section 5).
+- Sync conflicts: PI rule applied (fairness log 171), three conflicts listed in the report (section 5b); the two job
+  logs were node logs misplaced by node_rerun.py, now back in place. The sync scripts apply the rule automatically.
+- provenance.md: every row says node, except row 22 (hp_generations: Mac-made, not used for any number in the paper).
+- Mac: replace sync of the HB, interaction and compute outputs, then a verified SSD backup: running (started 23:00).
+  Last verified backup: Dec 17 22:18 CT (38,453 files).
 - OPEN QUESTIONS for the PI (waiting; nothing guessed):
-  1. Which analysis produced the "30.5 max" additive/pairwise interaction error (results/provenance.md row 8)?
-  2. results/search/hp_generations_math_q15_7.txt (search prereg amendment 1: mean HV 0.9121/0.9119 for 5-100 NSGA-II
-     generations) was computed on the Mac with no committed script. Options: (a) write a small node script that calls
-     the frozen methods with gens = 5, 10, 25, 50, 100 (30 seeds x 5 budgets, math_q15_7) and compare; (b) report it
-     as a Mac-made tuning step outside the paper's numbers; (c) drop it from the paper.
-  3. May HB1-HB4 run now? Its inputs (provenance rows 1, 2, 18) are all node; questions 1-2 do not touch it. Your rule
-     says it runs when every row says node, so it waits for your answer.
-- REPORT for Dec 18 12:00 CT: results/v2/B/report_20261218.md. Provenance: results/provenance.md (every reproducible row
-  now "node"); every changed number with old and new values: results/v2/B/provenance/CHANGED.md. No registered verdict
-  changed.
+  4. RQ2 interaction errors: which definition does the paper use? (a) the repo's estimator, clipped to [0, 1], or
+     unclipped (only unclipped reproduces v3's maxima 30.5 / 25.0 / 25.3); (b) mean over all plans or over held-out plans
+     (v3's 4.6 -> 2.4 on math_q15_7 is the held-out mean).
+  5. The corrected results.tex and intro.tex are not on this Mac (only ~/Downloads/AgentQO_ICML_Draft/ from Dec 12,
+     without results.tex), and I cannot open the Project. Please put them, or the updated package zip, on the Mac
+     (e.g. ~/Downloads) and say where.
 - Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT. Report due Dec 18 12:00 CT.
 
 ## Prompt B milestones

@@ -10,7 +10,7 @@ results/v2/B/provenance/<group>/node_outputs/. Coverage check of every result fi
 (scripts/baselines/prov_gaps.py). Raw measurement records (h3_calls/per_problem/plans/traces, calls_*, run_*, request
 logs) are data recorded on the GPU-lease VMs; they are inputs, not computations.
 
-Updated 2026-12-17 22:50 CT.
+Updated 2026-12-17 23:10 CT. Every row says node, except row 22 (Mac-made, not used for any number in the paper, PI decision).
 
 | # | paper result | script (command) | commit | made on | output path | node rerun: result |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ Updated 2026-12-17 22:50 CT.
 | 18 | baseline batch rows (every method, seeds 0-19) | run_baselines.py; run_ours.py | 5ad0ffccf / d518d9eb3 | node | third_party/.work/raw_parts, results/v2/B/raw | entries 147-153: all 2,467 Mac jobs rerun; identical except 21 BayesianOptimizer rows |
 | 19 | compute and memory per method | compute_table.py; agentqo_peak.py --all-settings | current | node | results/v2/B/compute/ | entry 163: every job host agentqo-test |
 | 20 | reproduction checks; fidelity table | reproduction_checks.sh commands (node_repro.sh); repro_summary.py; pytest adapters | current | node | third_party/.repro_node/; results/v2/B/reproduction_checks.md, fidelity.md | rerun on the node; tables rewritten from node results |
-| 21 | HB1-HB4 (option (b) primary; literal rule (a) sensitivity) | scripts/baselines/analyze.py [--literal-cap] | current | not yet run | results/v2/B/{metrics, hb, figures, summary.md} | after rows 1-20 say node |
+| 21 | HB1-HB4 (option (b) primary; literal rule (a) sensitivity), metrics, figures | scripts/baselines/analyze.py; analyze.py --literal-cap | 6fb424fac | node | results/v2/B/{metrics, hb, figures, summary.md}; results/v2/B/sensitivity_literal_cap/ | run 2026-12-18 04:40-04:47 UTC after the PI's go (fairness log 169); no verdict differs between (b) and (a) |
 | 22 | search hyperparameter tuning (amendment 1: generations 5-100) | none committed | d5491d41c | Mac | results/search/hp_generations_math_q15_7.txt | Mac-made, not used for any number in the paper (PI decision, fairness log 169: it only justified the frozen 50 generations); not redone, kept |
 | - | X11 measurement outputs (split.json, x11_vs_x5/x7, no_code/unscorable rates), P6 run_config snapshots | lease pipeline | 57e906e30, da440ff79 | lease VM | results/v2/X11/<setting>/ | written by the measurement runs on the GPU-lease VMs; not Mac computations |
 | - | narrative text over the tables (latsim REPORT.md, READMEs) | hand-written | - | - | - | text; its numbers come from the rows above |
