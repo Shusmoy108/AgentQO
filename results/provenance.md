@@ -10,7 +10,7 @@ results/v2/B/provenance/<group>/node_outputs/. Coverage check of every result fi
 (scripts/baselines/prov_gaps.py). Raw measurement records (h3_calls/per_problem/plans/traces, calls_*, run_*, request
 logs) are data recorded on the GPU-lease VMs; they are inputs, not computations.
 
-Updated 2026-12-17 21:40 CT.
+Updated 2026-12-17 22:50 CT.
 
 | # | paper result | script (command) | commit | made on | output path | node rerun: result |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Updated 2026-12-17 21:40 CT.
 | 5 | joint vs sequential (A2, 10/10); best plan changes with placement (H3a, 9/10); API vs GPU pricing (H4a, 10/10); Kendall tau A3; H2 interaction errors 4.6 -> 2.4; structural rule; H1b regret | scripts/v2/run_phase.sh P6 | bfb01b10e (= 252a12bfb code) | node | results/v2/P6/ | group p6: identical; 22 files within 1e-9 (max 2.2e-16); 4 bookkeeping files |
 | 6 | MPS results; Table P5 (Figure 1a) | run_placement.py aggregation (scripts/baselines/resummarize.py); summarize_phase.py report | b5da45d94 | node | results/v2/**/placement_summary.csv, placement_calls.csv; P5/SUMMARY.md | group placement: all 68 summaries byte-identical |
 | 7 | upgrade-value regret RQ1 / H1d; H5c, H5c-b2 | tools_lease/x11_h_analysis.py | 8dfe3ee6e (code checkout v2-lease2-x 75da2c83c) | node | results/v2/X11/{H1d,H5c}/ | group x11: byte-identical; H1d HELD, H5c NOT HELD, H5c-b2 HELD |
-| 8 | additive and pairwise interaction errors: the 30.5 max | SOURCE NOT YET LOCATED (asked the PI, STATUS.md) | - | ? | ? | waiting for the PI |
+| 8 | RQ2 interaction errors (v3 f4_interaction): additive and pairwise-corrected, per-setting mean and max (30.5 max, 4.6 -> 2.4) | scripts/v2/interaction_errors.py (new, fairness log 169) | 34fea9b28 (run at 6fb424fac) | node | results/v2/interaction/ | new script, no earlier output to compare; every difference from the v3 numbers is listed in the report (maxima match with the unclipped additive estimate) |
 | 9 | search S1, S2, S4 (registered); summaries and figures | run_search.py --seeds 30; summarize.py | fcd294d8a; 1dd2659f5 | node | results/search/{results.csv, summary_*.csv, s2_/s4_paired_cells.csv, hypotheses_search.md, figures/} | groups search_run, search_s5c: every verdict input identical; surrogate_rho (diagnostic) moves in 64 runs; wall_s; figures re-drawn |
 | 10 | S4b | scripts/search/s4b.py repro / run | prereg-s4b-v1 | node | results/search/s4b/ | phase (e): byte-identical |
 | 11 | S5, S5b, S5c, S5d | s5_rescore.py, s5b.py, s5c.py, s5d.py | b0d6015bd, 4dafa882e, 1dd2659f5 | node | results/search/{s5_x2_rescore.csv, s5b/, s5c/, s5d/} | identical (S5: same rows, other order; S5d: held-out file path only) |
@@ -35,6 +35,6 @@ Updated 2026-12-17 21:40 CT.
 | 19 | compute and memory per method | compute_table.py; agentqo_peak.py --all-settings | current | node | results/v2/B/compute/ | entry 163: every job host agentqo-test |
 | 20 | reproduction checks; fidelity table | reproduction_checks.sh commands (node_repro.sh); repro_summary.py; pytest adapters | current | node | third_party/.repro_node/; results/v2/B/reproduction_checks.md, fidelity.md | rerun on the node; tables rewritten from node results |
 | 21 | HB1-HB4 (option (b) primary; literal rule (a) sensitivity) | scripts/baselines/analyze.py [--literal-cap] | current | not yet run | results/v2/B/{metrics, hb, figures, summary.md} | after rows 1-20 say node |
-| 22 | search hyperparameter tuning (amendment 1: generations 5-100) | none committed | d5491d41c | Mac | results/search/hp_generations_math_q15_7.txt | asked the PI (STATUS.md) |
+| 22 | search hyperparameter tuning (amendment 1: generations 5-100) | none committed | d5491d41c | Mac | results/search/hp_generations_math_q15_7.txt | Mac-made, not used for any number in the paper (PI decision, fairness log 169: it only justified the frozen 50 generations); not redone, kept |
 | - | X11 measurement outputs (split.json, x11_vs_x5/x7, no_code/unscorable rates), P6 run_config snapshots | lease pipeline | 57e906e30, da440ff79 | lease VM | results/v2/X11/<setting>/ | written by the measurement runs on the GPU-lease VMs; not Mac computations |
 | - | narrative text over the tables (latsim REPORT.md, READMEs) | hand-written | - | - | - | text; its numbers come from the rows above |
