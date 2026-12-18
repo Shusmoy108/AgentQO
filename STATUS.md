@@ -12,7 +12,14 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 - Running on the node: provenance latsim chain (tmux provA) and the search groups S1-S5c (tmux provS, 8 workers).
   Then: compute table, fidelity and reproduction tables from node outputs, provenance.md all "node", HB1-HB4 from node rows.
 - Mac: sync of node outputs and verified SSD backup running (20:10 CT). No HB1-HB4 result has been run or read.
-- OPEN QUESTION for the PI: which analysis produced the "30.5 max" additive/pairwise interaction error (results/provenance.md row 8)?
+- OPEN QUESTIONS for the PI (waiting; nothing guessed):
+  1. Which analysis produced the "30.5 max" additive/pairwise interaction error (results/provenance.md row 8)?
+  2. results/search/hp_generations_math_q15_7.txt (search prereg amendment 1: mean HV 0.9121/0.9119 for 5-100 NSGA-II
+     generations) was computed on the Mac with no committed script. Options: (a) write a small node script that calls
+     the frozen methods with gens = 5, 10, 25, 50, 100 (30 seeds x 5 budgets, math_q15_7) and compare; (b) report it
+     as a Mac-made tuning step outside the paper's numbers; (c) drop it from the paper.
+- Second provenance wave running on the node (fairness log 165): latsim rev1/rev2/matched/report with the commands
+  REPORT.md documents, then 8 search groups (scalability, sweeps, S6a/S6b, new settings, size-priced, S5d, ground truth).
 - Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT. Report due Dec 18 12:00 CT.
 
 ## Prompt B milestones
