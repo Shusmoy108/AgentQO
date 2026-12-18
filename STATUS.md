@@ -3,15 +3,17 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-17 20:15 CT)
+## Running now (updated 2026-12-17 22:05 CT)
 - DONE on the node (fairness log 153-162): all 2,467 Mac-run baseline jobs rerun (none capped on node only; all identical
   except 21 BayesianOptimizer rows, 8 within 1e-9, 13 differ); check138 60/60; tables, matrices, atlas identical; phase (e)
   (split confirmation, item 3, S4b) identical apart from logs and the 9 BayesianOptimizer merged files; provenance groups
   h4grid fits, X1c Phi fit, placement (Table P5, MPS), P6, X11 identical or within 1e-9 (max 2.2e-16); reproduction checks
   and 61 adapter tests rerun on the node.
-- Running on the node: provenance latsim chain (tmux provA) and the search groups S1-S5c (tmux provS, 8 workers).
-  Then: compute table, fidelity and reproduction tables from node outputs, provenance.md all "node", HB1-HB4 from node rows.
-- Mac: sync of node outputs and verified SSD backup running (20:10 CT). No HB1-HB4 result has been run or read.
+- DONE on the node (fairness log 163-168): compute table from node logs; second provenance wave (latsim with
+  REPORT.md's commands, S5d, S6a/S6b, scalability, sweeps, new and size-priced settings, P6_X costs, search ground
+  truth); reproduction checks incl. CC-Gittins tests (432 passed). Nothing is running on the node now.
+- Mac: sync of node outputs done 20:29 (2,833 files, sha256 ok); verified SSD backup, replace-sync and a second backup
+  running. Last verified backup before this: Dec 17 11:36 CT. No HB1-HB4 result has been run or read.
 - OPEN QUESTIONS for the PI (waiting; nothing guessed):
   1. Which analysis produced the "30.5 max" additive/pairwise interaction error (results/provenance.md row 8)?
   2. results/search/hp_generations_math_q15_7.txt (search prereg amendment 1: mean HV 0.9121/0.9119 for 5-100 NSGA-II
