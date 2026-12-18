@@ -32,10 +32,9 @@ OURS = ["agentqo", "ref_random_search", "ref_structural", "ref_all_small", "ref_
 
 
 def move(src, base):
-    if src.exists():
-        dst = MACREG / src.relative_to(base)
+    dst = MACREG / src.relative_to(base)
+    if src.exists() and not dst.exists():   # dst exists: the Mac file was moved already; src is then the node's output
         dst.parent.mkdir(parents=True, exist_ok=True)
-        assert not dst.exists(), f"{dst} exists: never overwrite a moved Mac file"
         src.rename(dst)
 
 
