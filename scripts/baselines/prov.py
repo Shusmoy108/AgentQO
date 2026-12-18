@@ -17,6 +17,7 @@ import re
 import resource
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +25,7 @@ WT = ROOT / "third_party/.work/prov"
 OUT = ROOT / "results/v2/B/provenance"
 PY = str(ROOT / "third_party/.venvs/main/bin/python")
 TOL = 1e-9
+EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"   # sha256 of an empty file
 X1 = "results/v2/X1/*/*/placement_summary.csv,results/v2/X1_vm*/*/*/placement_summary.csv"
 X1B = "results/v2/X1b*/*/*/placement_summary.csv"
 K1 = "results/v2/X1b/math_q15_7/*_k1/run_*.csv"
@@ -128,12 +130,23 @@ def run(g):
         git("worktree", "add", "--detach", str(w), c)
     head = git("rev-parse", "HEAD", cwd=w).strip()
     assert head.startswith(c) and not changed(w)[0], f"{g}: worktree not clean at {c}"
+    done = 0   # empty DONE markers the lease MANIFESTs list: ignored by .gitignore, so not in git (fairness log 159)
+    for m in w.glob("results/v2/**/MANIFEST.txt"):
+        for ln in m.read_text().splitlines():
+            h, _, p = ln.partition("  ")
+            f = m.parent / p
+            if p.endswith("DONE") and h == EMPTY and f.parent.is_dir() and not f.exists():
+                f.touch()
+                done += 1
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
         h = w / ".provhome"
         (h / "AgentQO_results/v2/vm-A/results").mkdir(parents=True, exist_ok=True)
         (h / "AgentQO_results/v2/vm-B/results/v2").mkdir(parents=True, exist_ok=True)
+        xw = WT / "x11_agentqo_x"   # ~/AgentQO_x was the lease-2 code checkout: v2-lease2-x at 75da2c83c (fairness log 159)
+        if not xw.exists():
+            git("worktree", "add", "--detach", str(xw), "75da2c83c")
         for link, tgt in ((h / "AgentQO_results/v2/vm-A/results/v2", w / "results/v2"),
-                          (h / "AgentQO_results/v2/vm-B/results/v2/X7", w / "results/v2/X7_vmB"), (h / "AgentQO_x", w)):
+                          (h / "AgentQO_results/v2/vm-B/results/v2/X7", w / "results/v2/X7_vmB"), (h / "AgentQO_x", xw)):
             if not link.exists():
                 link.symlink_to(tgt)
     log = OUT / g
@@ -151,9 +164,10 @@ def run(g):
                VECLIB_MAXIMUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
     with (log / "run.log").open("a") as fh:
         print(f"# GROUP {g} commit={head} host={os.uname().nodename} runner={git('rev-parse', 'HEAD').strip()} "
-              f"upstream copied={len(copied)}", file=fh, flush=True)
+              f"upstream copied={len(copied)} DONE markers restored={done}", file=fh, flush=True)
         for x in copied:
             print(f"# copied {x}", file=fh)
+        t0 = time.time()
         for cmd in cmds:
             cmd = cmd.format(py=PY)
             print(f"$ {cmd}", file=fh, flush=True)
@@ -176,9 +190,12 @@ def run(g):
         wr.writerow(["group", "file", "verdict", "detail"])
         wr.writerows(rows)
     (log / "untracked.txt").write_text("\n".join(new) + "\n")
-    tracked = len(git("ls-files", cwd=w).splitlines())
+    files = git("ls-files", cwd=w).splitlines()
+    tracked = len(files)
+    rewritten = sum(1 for p in files if (w / p).exists() and (w / p).stat().st_mtime >= t0)   # an unrun step shows here
+    (log / "rewritten.txt").write_text(f"{rewritten} tracked files rewritten by the rerun (mtime after its start)\n")
     print(f"{g}: {len(mod)} tracked outputs changed ({sum(r[2] == 'within 1e-9' for r in rows)} within 1e-9, "
-          f"{sum(r[2] == 'differs' for r in rows)} differ), {len(new)} new untracked files; {tracked} tracked files")
+          f"{sum(r[2] == 'differs' for r in rows)} differ), {rewritten} tracked files rewritten, {len(new)} new untracked files; {tracked} tracked files")
     return 0
 
 
