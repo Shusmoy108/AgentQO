@@ -34,6 +34,7 @@ K1 = "results/v2/X1b/math_q15_7/*_k1/run_*.csv"
 H = "results/v2/P5/h4grid"
 
 # group: (commit, upstream groups, commands run in the worktree root; {py} = the node's main venv python)
+P6X = [("X2_hotpot_iso_q15_7", "results/v2/X2/hotpot_iso_q15_7/plans/h3_calls.csv"), ("X2_hotpot_q15_7", "results/v2/X2/hotpot_q15_7/plans/h3_calls.csv"), ("X2_math_granite", "results/v2/X2_vmB/math_granite/plans/h3_calls.csv"), ("X2_math_phi", "results/v2/X2_vmB/math_phi/plans/h3_calls.csv"), ("X2_math_q15_7", "results/v2/X2/math_q15_7/plans/h3_calls.csv"), ("X3_math_xfamily", "results/v2/X3_vmB/plans_2/h3_calls.csv"), ("X4_hotpot_q15_7", "results/v2/X4/hotpot_q15_7/plans/h3_calls.csv"), ("X4_math_q15_7", "results/v2/X4/math_q15_7/plans/h3_calls.csv"), ("X5_math500_q15_7", "results/v2/X5/math500_q15_7/plans/h3_calls.csv"), ("X6_hotpot_q7_32", "results/v2/X6/hotpot_q7_32/plans/h3_calls.csv"), ("X6_math500_q7_32", "results/v2/X6/math500_q7_32/plans/h3_calls.csv"), ("X6_math_q7_32", "results/v2/X6/math_q7_32/plans/h3_calls.csv"), ("X7_code_c15_7", "results/v2/X7_vmB/code_c15_7/plans/h3_calls.csv"), ("X8_complex_q15_7", "results/v2/X8/complex_q15_7/plans/h3_calls.csv")]   # P6_X run_config.v2.json
 EXN = "results/search/exploratory/scalability_interaction_nextbest_SIMULATED.csv"
 G = {
     "latsim_frozen": ("04c5bbde1", [], [
@@ -104,6 +105,7 @@ G = {
         "{py} scripts/search/size_priced.py"]),
     "search_s5d": ("1dd2659f5", ["search_new"], ["{py} scripts/search/s5d.py"]),
     "search_gt": ("0c4c4c18e", [], [   # HOME: links standing in for the Mac mirror ~/AgentQO_results/v2 (VM-A, VM-B)
+        f"{{py}} scripts/v2/cost_report.py --calls {c} --output-dir results/v2/P6_X/{x}" for x, c in P6X] + [   # P6_X/README.md
         "HOME=$PWD/.provhome {py} tools_lease/search_gt.py results/v2/P6/search_ground_truth.md"]),
 }
 
@@ -181,6 +183,9 @@ def run(g):
         b = w / ".provhome/AgentQO_results/v2"
         (b / "vm-A/results").mkdir(parents=True, exist_ok=True)
         (b / "vm-B/results/v2").mkdir(parents=True, exist_ok=True)
+        (b / "derived").mkdir(exist_ok=True)
+        if not (b / "derived/X_cost").exists():   # the Mac mirror's derived/X_cost = git's results/v2/P6_X
+            (b / "derived/X_cost").symlink_to(w / "results/v2/P6_X")
         if not (b / "vm-A/results/v2").exists():
             (b / "vm-A/results/v2").symlink_to(w / "results/v2")
         for d in (w / "results/v2").iterdir():   # <phase>_vmB, or <phase> where only VM-B ran it (P3: fairness log 166)

@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import prov  # noqa: E402
 
-TREES = ["results/latsim", "results/search", "results/v2/P6", "results/v2/X11", "results/v2/P5/h4grid", "results/v2/X1c/phi/fit"]
+TREES = ["results/latsim", "results/search", "results/v2/P6", "results/v2/X11", "results/v2/P5/h4grid", "results/v2/X1c/phi/fit", "results/v2/P6_X"]
 SUMMARY = ("placement_summary.csv", "placement_calls.csv")   # recomputed by group placement for every results/v2 folder
 
 
