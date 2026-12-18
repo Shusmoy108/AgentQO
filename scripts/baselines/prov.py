@@ -34,24 +34,30 @@ K1 = "results/v2/X1b/math_q15_7/*_k1/run_*.csv"
 H = "results/v2/P5/h4grid"
 
 # group: (commit, upstream groups, commands run in the worktree root; {py} = the node's main venv python)
+EXN = "results/search/exploratory/scalability_interaction_nextbest_SIMULATED.csv"
 G = {
     "latsim_frozen": ("04c5bbde1", [], [
         "{py} -m agentqo.latsim.fit --results results/v2 --out results/latsim/params.json",
         "{py} -m agentqo.latsim.predict --params results/latsim/params.json --out results/latsim/predictions.csv"]),
     "latsim_rev1": ("2009dcd16", [], [
         "{py} -m agentqo.latsim.fit --results results/v2 --out results/latsim/rev1/params.json",
-        "{py} -m agentqo.latsim.predict --params results/latsim/rev1/params.json --out results/latsim/rev1/predictions.csv"]),
+        "{py} -m agentqo.latsim.predict --params results/latsim/rev1/params.json --out results/latsim/rev1/predictions.csv "
+        "--p5-out results/latsim/rev1/p5_insample.csv"]),   # REPORT.md's commands (fairness log 165)
     "latsim_rev2": ("b3d0bdd6", ["latsim_rev1"], [
-        "{py} -m agentqo.latsim.rev2 --out results/latsim/rev2/params.json",
-        "{py} -m agentqo.latsim.predict --params results/latsim/rev2/params.json --out results/latsim/rev2/predictions.csv"]),
+        "{py} -m agentqo.latsim.rev2 --out results/latsim/rev2/params.json"]),   # its predictions: e109153c6 (latsim_report)
     "latsim_h3cfair": ("30f7cf66c", ["latsim_frozen"], [
         "{py} -m agentqo.latsim.h3cfair --out results/latsim/h3cfair/predictions.csv"]),
     "latsim_matched": ("e29300fe5", ["latsim_frozen", "latsim_rev1"], [
         f"{{py}} -m agentqo.latsim.matched --tag latsim-frozen-20261117T133315Z --params results/latsim/params.json "
         f"--label frozen_matched_k1 --runs '{K1}'",
         f"{{py}} -m agentqo.latsim.matched --tag latsim-rev1-20261117T134155Z --params results/latsim/rev1/params.json "
-        f"--label rev1_matched_k1 --runs '{K1}'"]),
+        f"--label rev1_matched_k1 --runs '{K1}'"] + [
+        f"{{py}} -m agentqo.latsim.evaluate --name X1b_k1_{v}_matched --out results/latsim/matched "
+        f"--measured 'results/v2/X1b/*/*_k1/placement_summary.csv' --predictions results/latsim/matched/{v}_matched_k1.csv"
+        for v in ("frozen", "rev1")]),
     "latsim_report": ("e109153c6", ["latsim_frozen", "latsim_rev1", "latsim_rev2", "latsim_h3cfair", "latsim_matched"], [
+        "{py} -m agentqo.latsim.predict --params results/latsim/rev2/params.json --out results/latsim/rev2/predictions.csv "
+        "--p5-out results/latsim/rev2/p5_insample.csv",
         "{py} -m agentqo.latsim.report",
         f"{{py}} -m agentqo.latsim.compare --name X1 --measured '{X1}'",
         f"{{py}} -m agentqo.latsim.compare --name X1b --measured '{X1B}' --exclude-k 1"]),
@@ -75,6 +81,30 @@ G = {
     "search_s5b": ("4dafa882e", ["search_run", "search_s5", "search_exploratory"], ["{py} scripts/search/s5b.py"]),
     "search_s5c": ("1dd2659f5", ["search_run", "search_s5", "search_exploratory", "search_s5b"], [
         "{py} scripts/search/s5c.py", "{py} scripts/search/summarize.py"]),
+    # fairness log 165: the search analyses found by prov_gaps.py; commands from the scripts' usage lines and preregs
+    "search_scal": ("fcd294d8a", [], ["{py} -m agentqo.search.scalability --seeds 30 --workers 8"]),
+    "search_sweep": ("5572a92e3", [], ["{py} -m agentqo.search.scalability --interaction-sweep --seeds 30 --workers 8"]),
+    "search_nextbest": ("f2d3c3a6a", ["search_sweep"], [
+        f"{{py}} -m agentqo.search.scalability --interaction-sweep --seeds 30 --workers 8 --out {EXN}",
+        "{py} scripts/search/sweep_summary.py",
+        f"{{py}} scripts/search/sweep_summary.py --csv {EXN} --md results/search/exploratory/FAIRNESS_NEXTBEST.md "
+        "--fig sweep_fairness_nextbest_SIMULATED.png --comparators abacus,abacus_nextbest "
+        "--title 'Fairness check: Abacus-style with next-best fill (SIMULATED; exploratory, not registered)'"]),
+    "search_s6b": ("b6ecd6a61", [], [
+        "{py} -m agentqo.search.scalability --interaction-sweep --sizes 20,30 --scales 1,2 --budgets 100,200 "
+        "--seed-start 1000 --seeds 30 --workers 8 --out results/search/s6/s6b_sweep_SIMULATED.csv",
+        "{py} scripts/search/s6.py sim"]),
+    "search_s6a": ("86c15e636", ["search_s6b"], ["{py} scripts/search/s6.py x3"]),
+    "search_new": ("fb91773d5", ["search_run", "search_s6b", "search_s6a"], [
+        "{py} scripts/search/run_search.py --settings math500_q15_7,math_q7_32,math500_q7_32,hotpot_q7_32,code_c15_7,"
+        "x3_cross_family --seeds 30 --workers 8 --out results/search/new_settings/results.csv",
+        "{py} scripts/search/new_settings.py",
+        "{py} scripts/search/run_search.py --settings x3_cross_family@size,math_q7_32@size,math500_q7_32@size,"
+        "hotpot_q7_32@size,code_c15_7@size --seeds 30 --workers 8 --out results/search/exploratory/size_priced/results.csv",
+        "{py} scripts/search/size_priced.py"]),
+    "search_s5d": ("1dd2659f5", ["search_new"], ["{py} scripts/search/s5d.py"]),
+    "search_gt": ("0c4c4c18e", [], [   # HOME: links standing in for the Mac mirror ~/AgentQO_results/v2 (VM-A, VM-B)
+        "HOME=$PWD/.provhome {py} tools_lease/search_gt.py results/v2/P6/search_ground_truth.md"]),
 }
 
 
@@ -147,6 +177,15 @@ def run(g):
         if not f.exists():
             f.write_bytes(gzip.decompress((w / z).read_bytes()))
             unz += 1
+    if g == "search_gt":   # stand-ins for the Mac mirror (script unedited): VM-A = results/v2, VM-B = <phase>_vmB
+        b = w / ".provhome/AgentQO_results/v2"
+        (b / "vm-A/results").mkdir(parents=True, exist_ok=True)
+        (b / "vm-B/results/v2").mkdir(parents=True, exist_ok=True)
+        if not (b / "vm-A/results/v2").exists():
+            (b / "vm-A/results/v2").symlink_to(w / "results/v2")
+        for d in (w / "results/v2").glob("*_vmB"):
+            if not (b / "vm-B/results/v2" / d.name[:-4]).exists():
+                (b / "vm-B/results/v2" / d.name[:-4]).symlink_to(d)
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
         h = w / ".provhome"
         (h / "AgentQO_results/v2/vm-A/results").mkdir(parents=True, exist_ok=True)
