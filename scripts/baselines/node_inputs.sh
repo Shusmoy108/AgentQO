@@ -6,10 +6,11 @@
 set -euo pipefail
 C=${1:?commit}
 A=~/aq_analysis; R=~/AgentQO; V=$R/third_party/.venvs; OUT=$R/results/v2/B/node_inputs
-source $R/scripts/baselines/node_env.sh
 mkdir -p "$OUT"
 cd "$A"
-git fetch -q origin baselines-icml && git checkout -q "$C"
+git fetch -q origin baselines-icml   # before node_env.sh, which closes the network for model APIs
+git checkout -q "$C"
+source $R/scripts/baselines/node_env.sh
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "aq_analysis not clean"; exit 1; }
 # the Mac-made copies placed here on 2026-12-17 move aside (copies only; the originals stay in ~/AgentQO and on the Mac)
 S=$A/third_party/.work/copies_before_154; mkdir -p "$S"
