@@ -214,10 +214,12 @@ def compare(g, c, w, log, copied, t0):
 
 def compare_only(g):
     """Redo only the comparison of a finished group (fairness log 164): copied files from its run.log, start time from
-    the worktree's creation."""
+    the creation of its run.log."""
     c, w, log = G[g][0], WT / g, OUT / g
     copied = [ln.split(" ", 2)[2].strip() for ln in (log / "run.log").read_text().splitlines() if ln.startswith("# copied ")]
-    return compare(g, c, w, log, copied, (w / ".git").stat().st_mtime)
+    born = int(subprocess.run(["stat", "-c", "%W", str(log / "run.log")], capture_output=True, text=True).stdout or 0)
+    assert born > 0, "run.log has no birth time"   # its creation: just before the group's first command
+    return compare(g, c, w, log, copied, born)
 
 
 def verdict_bytes(old: bytes, new: bytes):
