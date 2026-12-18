@@ -11,9 +11,11 @@ TREES="results/split_confirmation results/search/s4b results/v2/B/node_inputs re
  results/v2/B/compute results/v2/B/metrics results/v2/B/hb results/v2/B/figures results/v2/B/summary.md results/v2/B/sensitivity_literal_cap
  third_party/.repro_node third_party/.work/superseded third_party/.work/agentqo_peak"
 TREES=$(echo $TREES)  # one line: a newline inside the remote command would end the find early
+# SCOPE repro run folders hold a copy of the input archive third_party/SCOPE_osf/x (byte-identical, fairness log 170)
+INPUT_COPIES='^third_party/\.repro_node/scope(_cfg)?/[^/]+/(s46/)?x/'
 MERGED='results/v2/B/raw/(agentopt|scope|malbo|llmselector)_[^/]*/[^/]*\.csv'
 $SSH -n "$N" "cd AgentQO && { find $TREES -type f 2>/dev/null; find results/v2/B/raw -type f -name '*.csv' | grep -E '$MERGED'; } \
-  | grep -v '/\.git/' | sort | xargs -r -d '\n' sha256sum" > "$T/node.sha256"
+  | grep -v '/\.git/' | grep -vE '$INPUT_COPIES' | sort | xargs -r -d '\n' sha256sum" > "$T/node.sha256"
 : > "$T/copy.list"; moved=0; same=0
 while read -r h f; do
   if [ -e "$f" ]; then
