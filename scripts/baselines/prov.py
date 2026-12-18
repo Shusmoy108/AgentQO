@@ -208,6 +208,24 @@ def run(g):
     return 0
 
 
+def export():
+    """Copy every changed node output (within 1e-9 or differs) to results/v2/B/provenance/<group>/node_outputs/<path>,
+    so the sync brings the node's bytes to the Mac (the paper uses the node outputs; fairness log 157)."""
+    n = 0
+    for g in G:
+        f = OUT / g / "compare.csv"
+        if not f.exists():
+            continue
+        for r in csv.DictReader(f.open()):
+            src = WT / g / r["file"]
+            if r["verdict"] in ("within 1e-9", "differs") and src.exists():
+                dst = OUT / g / "node_outputs" / r["file"]
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(src.read_bytes())
+                n += 1
+    print(f"exported {n} node outputs")
+
+
 def summary():
     L = ["| group | commit | changed tracked files | within 1e-9 | differs |", "|---|---|---|---|---|"]
     for g, (c, *_rest) in G.items():
@@ -227,6 +245,8 @@ if __name__ == "__main__":
         plan()
     elif a[0] == "summary":
         summary()
+    elif a[0] == "export":
+        export()
     else:
         for g in a[1:]:   # in order; stop at the first failure
             if run(g):
