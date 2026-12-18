@@ -11,3 +11,5 @@
 | Exact Shapley (definition; AgentCARD's code not released) | AgentCAP @ 0a79332 searched | agentqo/baselines/shapley_exact.py | agentcard.yaml | n/a | PASS: additive toy, unanimity game, efficiency | not AgentCARD's code (16) |
 | Isolated mean per call (HB2 estimator b) | ours | critical path of isolated means | prereg | n/a | n/a | lookup fallback (37) |
 | AgentQO (frozen) | this repo @ 680d17b (tag prereg-baselines-v1) | prereg/agentqo_frozen_config.yaml | frozen | n/a | budget and determinism tests | none after the tag |
+
+Node rerun (fairness log 157): every reproduction check and adapter test in this table was rerun on the Chameleon node (results/v2/B/reproduction_checks.md, "NODE RERUN"); every verdict above is unchanged there (Atlas: its check also flags VIC_profiling_cost.csv, a tie order). Adapter, table and core tests: 61 passed on the node.
