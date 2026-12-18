@@ -18,6 +18,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 B, W = ROOT / "results/v2/B", ROOT / "third_party/.work"
+N = W / "node_logs" if (W / "node_logs").is_dir() else W   # on the node itself its logs live directly under .work
 KEY = ["family", "method", "setting", "job"]
 LINE = re.compile(r"^(\S+) (\S+) (\S+) (s\d+\S*) (SECONDARY )?(.+?) ([\d.]+) cpu ([\d.]+)\s*$")
 GOV = re.compile(r"\| (?:raw_parts(?:_secondary)?/)?(\w+)/(\w+)/(\w+)/(s\d+\S*)\.part (\d+)GB")
@@ -39,18 +40,18 @@ def main():
     h = h.drop_duplicates(KEY, keep="last")[KEY + ["host"]]
 
     cpu = {}
-    for f in sorted(glob.glob(str(W / "run_baselines*.log"))) + sorted(glob.glob(str(W / "node_logs/run_baselines*.log"))):
+    for f in sorted(glob.glob(str(W / "run_baselines*.log"))) + (sorted(glob.glob(str(N / "run_baselines*.log"))) if N != W else []):
         for ln in open(f, errors="replace"):
             m = LINE.match(ln)
             if m:
                 cpu[(m[1], m[2], m[3], m[4], bool(m[5]))] = float(m[8])
     peak = {}
-    for ln in open(W / "node_logs/governor.log", errors="replace"):
+    for ln in open(N / "governor.log", errors="replace"):
         for m in GOV.finditer(ln):
             k = (m[1], m[2], m[3], m[4])
             peak[k] = max(peak.get(k, 0), int(m[5]))
     exact = {}
-    for f in glob.glob(str(W / "node_logs/raw_parts*/*/*/*/*.log")):
+    for f in glob.glob(str(N / "raw_parts*/*/*/*/*.log")):
         p = Path(f)
         for ln in open(f, errors="replace"):
             if ln.startswith("# PEAK_RSS_GB"):
