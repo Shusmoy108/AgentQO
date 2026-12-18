@@ -11,8 +11,10 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
   N3: helps 20.5-36.5% (paper 20-37%), HotpotQA aggregator 16.5%; hurts 0.5-5.5%. Same as v2.
 - Dec 18b package audited (results/v2/B/paper_audit_20261218b.md): every changed line matches its node source; M1-M11, N2,
   N4 and F1 are closed. Dec 18c package (intro 16 of 17; limits 20.5-36.5% helps, 0.5-4.25% hurts): NO OPEN NUMBER.
-- Final sync, node coverage fix (fairness log 173) and a verified backup: running; the node is no longer needed once
-  they verify (time stamp to follow here).
+- NODE NO LONGER NEEDED (2026-12-18 13:30 CT). Final replace sync 10:41 (7 files, sha ok); coverage fix 10:46 (702
+  node-only files copied; 2,466 job-log conflicts: node log in place, Mac log in superseded/mac_registered/; 13,616 files
+  sha256-verified); recheck: 0 of 104,944 node files missing on the Mac. Final backup VERIFIED 13:30:04:
+  /Volumes/Shusmoy/AgentQO/baselines_backup_20261218T104649, 55,746 files, manifest covers every file. The lease can end.
 - Lease ends Dec 21 17:43 CT (fairness log 145).
 
 ## Prompt B milestones
