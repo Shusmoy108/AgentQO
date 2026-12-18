@@ -183,9 +183,11 @@ def run(g):
         (b / "vm-B/results/v2").mkdir(parents=True, exist_ok=True)
         if not (b / "vm-A/results/v2").exists():
             (b / "vm-A/results/v2").symlink_to(w / "results/v2")
-        for d in (w / "results/v2").glob("*_vmB"):
-            if not (b / "vm-B/results/v2" / d.name[:-4]).exists():
-                (b / "vm-B/results/v2" / d.name[:-4]).symlink_to(d)
+        for d in (w / "results/v2").iterdir():   # <phase>_vmB, or <phase> where only VM-B ran it (P3: fairness log 166)
+            n = d.name[:-4] if d.name.endswith("_vmB") else d.name
+            if d.is_dir() and (d.name.endswith("_vmB") or not (w / f"results/v2/{n}_vmB").exists()) \
+                    and not (b / "vm-B/results/v2" / n).exists():
+                (b / "vm-B/results/v2" / n).symlink_to(d)
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
         h = w / ".provhome"
         (h / "AgentQO_results/v2/vm-A/results").mkdir(parents=True, exist_ok=True)
