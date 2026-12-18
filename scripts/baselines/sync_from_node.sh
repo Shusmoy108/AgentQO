@@ -4,7 +4,7 @@
 #  - results: raw_parts/**/*.csv, exploratory_cap4h/**/*.csv (fairness log 103), raw_parts_secondary/**/*.csv, equivalence/**/*.csv (node, rep1, rep2; never .part),
 #    the node's SCOPE reproduction recommendations (.repro_node/scope/*.recommendations.json)
 #    copied only where the Mac has no file (skip-existing). A file present on both with different bytes is a CONFLICT:
-#    reported, never overwritten (a method rerun on the node has its Mac files moved to superseded/ first).
+#    the node file goes in place and the Mac file moves to superseded/mac_registered/ (PI rule, fairness log 171).
 #  - _jobs.csv, _jobs_secondary.csv, _jobs_host.csv: a snapshot taken on the node after the manifest replaces the Mac's copy
 #    only if the Mac's is a prefix of it; checked against the snapshot's sha256.
 #  - node logs (run_baselines, governor, equivalence, every job's .log and .killed) -> third_party/.work/node_logs/ (never
@@ -27,6 +27,14 @@ $SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/
     cp -p results/v2/B/raw/_jobs*.csv $S/raw/ && { cp -p results/v2/B/exploratory_cap4h/_jobs*.csv $S/exploratory_cap4h/ 2>/dev/null; true; } &&
     sha256sum $S/raw/_jobs*.csv $(ls $S/exploratory_cap4h/_jobs*.csv 2>/dev/null)' > "$T/snap.sha256"
 conflicts=0; : > "$T/copy.list"
+# PI rule (fairness log 171): on a conflict the node file goes in place and the Mac file moves to
+# superseded/mac_registered/<path> (suffix .mac_<time> if taken; never deleted); every move is listed in $T/moved.txt.
+aside() {
+  local d; case $1 in third_party/.work/*) d=third_party/.work/superseded/mac_registered/${1#third_party/.work/};;
+    *) d=third_party/.work/superseded/mac_registered/$1;; esac
+  [ ! -e "$d" ] || d="$d.mac_$(date +%Y%m%dT%H%M%S)"
+  mkdir -p "$(dirname "$d")"; mv "$1" "$d"; echo "CONFLICT $2: $1 -> $d" | tee -a "$T/moved.txt"; conflicts=$((conflicts + 1))
+}
 # Node reruns (fairness log 148): a Mac file the node replaced moves to superseded/mac_registered/ on the Mac too (same
 # path), only if its sha256 equals the node's moved copy; never deleted. The loop below then copies the node's new file.
 $SSH -n "$N" 'cd AgentQO/third_party/.work/superseded/mac_registered 2>/dev/null && find . -type f | sed "s|^\./||" | sort | xargs -r -d "\n" sha256sum' > "$T/macreg.sha256" || true
@@ -36,13 +44,13 @@ while read -r h p; do
   dst=third_party/.work/superseded/mac_registered/$p
   if [ -e "$dst" ] || [ ! -e "$src" ]; then continue; fi
   if [ "$(shasum -a 256 "$src" | cut -d' ' -f1)" = "$h" ]; then mkdir -p "$(dirname "$dst")"; mv "$src" "$dst"; moved=$((moved + 1))
-  else echo "CONFLICT (Mac file differs from the node's moved copy): $src"; conflicts=$((conflicts + 1)); fi
+  else aside "$src" "(Mac file differs from the node's moved copy)"; fi
 done < "$T/macreg.sha256"
 while read -r h f; do
   case $f in
     *)
       if [ ! -e "$f" ]; then echo "$f" >> "$T/copy.list"
-      elif [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$h" ]; then echo "CONFLICT (differs): $f"; conflicts=$((conflicts + 1)); fi;;
+      elif [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$h" ]; then aside "$f" "(differs)"; echo "$f" >> "$T/copy.list"; fi;;
   esac
 done < "$T/node.sha256"
 rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
@@ -50,7 +58,7 @@ snap_ok=yes; : > "$T/snap_verify.txt"
 while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_jobs*.csv -> results/v2/B/<...>/
   d=results/v2/B/${f#third_party/.work/sync_snap/}
   if [ -f "$d" ] && ! $SSH -n "$N" "head -c $(stat -f %z "$d") AgentQO/$f" | cmp -s - "$d"; then
-    echo "CONFLICT (not a prefix): $d"; conflicts=$((conflicts + 1)); continue; fi
+    aside "$d" "(not a prefix)"; fi
   mkdir -p "$(dirname "$d")"; rsync -a -e "$SSH" "$N:AgentQO/$f" "$d"
   if [ "$(shasum -a 256 "$d" | cut -d' ' -f1)" = "$h" ]; then echo "$d: OK" >> "$T/snap_verify.txt"; else echo "$d: FAILED" >> "$T/snap_verify.txt"; snap_ok=NO; fi
 done < "$T/snap.sha256"

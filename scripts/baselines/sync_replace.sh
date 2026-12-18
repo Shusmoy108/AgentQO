@@ -1,7 +1,7 @@
 #!/bin/bash
 # Node outputs that REPLACE Mac files (fairness log 148, 157): for every file under the node's replace trees, the Mac
 # copy is checked by sha256: missing -> copied; same -> kept; different -> the Mac file moves to
-# third_party/.work/superseded/mac_registered_sync/<path> (never deleted or overwritten) and the node file is copied.
+# third_party/.work/superseded/mac_registered/<path> (aside(); never deleted or overwritten) and the node file is copied.
 # Every copied file is verified against the node's sha256. Run on the Mac after sync_from_node.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -14,6 +14,14 @@ TREES="results/split_confirmation results/search/s4b results/v2/B/node_inputs re
 TREES=$(echo $TREES)  # one line: a newline inside the remote command would end the find early
 # SCOPE repro run folders hold a copy of the input archive third_party/SCOPE_osf/x (byte-identical, fairness log 170)
 INPUT_COPIES='^third_party/\.repro_node/scope(_cfg)?/[^/]+/(s46/)?x/'
+# PI rule (fairness log 171): the Mac file moves to superseded/mac_registered/<path> (third_party/.work/ dropped from the
+# path), with the suffix .mac_<time> if that path is taken; never deleted or overwritten. Each move goes to $T/moved.txt.
+aside() {
+  local d; case $1 in third_party/.work/*) d=third_party/.work/superseded/mac_registered/${1#third_party/.work/};;
+    *) d=third_party/.work/superseded/mac_registered/$1;; esac
+  [ ! -e "$d" ] || d="$d.mac_$(date +%Y%m%dT%H%M%S)"
+  mkdir -p "$(dirname "$d")"; mv "$1" "$d"; echo "$1 -> $d" >> "$T/moved.txt"
+}
 MERGED='results/v2/B/raw/(agentopt|scope|malbo|llmselector)_[^/]*/[^/]*\.csv'
 $SSH -n "$N" "cd AgentQO && { find $TREES -type f 2>/dev/null; find results/v2/B/raw -type f -name '*.csv' | grep -E '$MERGED'; } \
   | grep -v '/\.git/' | grep -vE '$INPUT_COPIES' | sort | xargs -r -d '\n' sha256sum" > "$T/node.sha256"
@@ -21,9 +29,7 @@ $SSH -n "$N" "cd AgentQO && { find $TREES -type f 2>/dev/null; find results/v2/B
 while read -r h f; do
   if [ -e "$f" ]; then
     if [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" = "$h" ]; then same=$((same + 1)); continue; fi
-    d=third_party/.work/superseded/mac_registered_sync/$f
-    [ ! -e "$d" ] || { echo "STOP: $d exists"; exit 1; }
-    mkdir -p "$(dirname "$d")"; mv "$f" "$d"; moved=$((moved + 1))
+    aside "$f"; moved=$((moved + 1))
   fi
   echo "$f" >> "$T/copy.list"
 done < "$T/node.sha256"
