@@ -77,3 +77,16 @@ their best uniform plan is all_xl.
 | hotpot_q15_7 | only_aggregator | 400 | 16.5% | 5.5% |
 
 Against v2: helps 20-37% -> 20.5-36.5% (same within rounding); 16.5% on HotpotQA (same); hurts 0.5-5.5% (same).
+
+## Dec 18c package (2026-12-18)
+
+AgentQO_ICML_Draft_Dec18c.zip (sha256 b01627a14991f567...), unzipped into ~/Downloads/AgentQO_ICML_Draft_Dec18c/; no paper
+file edited. Against Dec18b only intro.tex and limits.tex differ (every other file in the package is byte-identical).
+
+| file:line | Dec18c says | node source | verdict |
+|---|---|---|---|
+| intro:32 | in 16 of 17 settings, a plan upgrading one to three agents is not significantly worse than the best uniform plan | results/v2/n1_n3/n1_cheap_plan.csv (16 of 17) | match (N1 closed) |
+| limits:10 | upgrading the verifier alone helps on 20.5-36.5% of problems and hurts on 0.5-4.25% | results/v2/n1_n3/n3_headroom.csv, the five verifier settings (helps 20.5-36.5%, hurts 0.5-4.25%; the HotpotQA aggregator row, 16.5% / 5.5%, is correctly left out) | match (N3 closed) |
+
+Result: no open number. Every number in abstract, intro, setup, results, limits, proposition and appendix_fairness of the
+Dec18c package matches a node output.
