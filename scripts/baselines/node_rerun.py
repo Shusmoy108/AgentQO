@@ -1,6 +1,6 @@
 """Node reruns of every registered row produced on the Mac (fairness log 146-148). Node only.
 
-    python scripts/baselines/node_rerun.py batch PHASE TIER JOBS   # phase a|b|d, tier short|long (plan.csv)
+    python scripts/baselines/node_rerun.py batch PHASE TIER JOBS [--alone]   # phase a|b|d, tier short|long (plan.csv)
     python scripts/baselines/node_rerun.py ours JOBS               # phase c: run_ours.py, every setting
     python scripts/baselines/node_rerun.py check138                # phase c driver check (fairness log 150)
     python scripts/baselines/node_rerun.py compare                 # node file vs the Mac file it replaced
@@ -39,7 +39,7 @@ def move(src, base):
         src.rename(dst)
 
 
-def batch(phase, tier, n):
+def batch(phase, tier, n, extra=()):
     import run_baselines as rb
     want = {(r["family"], r["method"], r["setting"], r["job"]) for r in csv.DictReader(PLAN.open())
             if r["phase"] == phase and r["tier"] == tier}
@@ -48,7 +48,8 @@ def batch(phase, tier, n):
             move(rb.PARTS / fam / m / s / f"{k}{ext}", W)
     orig = rb.jobs
     rb.jobs = lambda *a, **kw: sorted((j for j in orig(*a, **kw) if j[:4] in want), key=lambda j: j[:2])
-    sys.argv = ["run_baselines.py", "--families", *sorted({w[0] for w in want}), "--jobs", str(n)]
+    sys.argv = ["run_baselines.py", "--families", *sorted({w[0] for w in want}), "--jobs", str(n), *extra]   # --alone: pairs listed in
+    # _big_machine_queue.txt are otherwise skipped by the runner (fairness log 153)
     print(f"node_rerun batch {phase} {tier}: {len(want)} jobs, {n} at a time", flush=True)
     rb.main()
 
@@ -122,4 +123,4 @@ def compare():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    {"batch": lambda: batch(a[1], a[2], int(a[3])), "ours": lambda: ours(int(a[1])), "compare": compare, "check138": check138}[a[0]]()
+    {"batch": lambda: batch(a[1], a[2], int(a[3]), a[4:]), "ours": lambda: ours(int(a[1])), "compare": compare, "check138": check138}[a[0]]()
