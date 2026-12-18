@@ -3,25 +3,23 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-17 23:10 CT)
-- HB1-HB4 DONE on the node from node rows only (fairness log 169; commit 6fb424fac): HB1 pooled PASS, HB1 X11 FAIL,
-  HB2 PASS, HB3 pooled FAIL, HB3 X11 FAIL, HB4 all FAIL (17/18; hotpot_iso_q15_7 k = 2), HB4 X11 PASS. No verdict differs
-  between option (b) and the literal rule (a). Detail at the top of results/v2/B/report_20261218.md.
-- RQ2 interaction errors DONE on the node (scripts/v2/interaction_errors.py; results/v2/interaction/). Maxima match v3
-  only with the unclipped additive estimate (30.5, 25.0, 25.3); several means differ from v3 (flagged in the report, section 5).
-- Sync conflicts: PI rule applied (fairness log 171), three conflicts listed in the report (section 5b); the two job
-  logs were node logs misplaced by node_rerun.py, now back in place. The sync scripts apply the rule automatically.
-- provenance.md: every row says node, except row 22 (hp_generations: Mac-made, not used for any number in the paper).
-- Mac: replace sync of the HB, interaction and compute outputs done 22:57 (66 copied, sha256 ok).
-  Verified SSD backup: Dec 18 01:02 CT (baselines_backup_20261217T225758, 42,186 files, shasum -c ok, manifest covers every file).
-- OPEN QUESTIONS for the PI (waiting; nothing guessed):
-  4. RQ2 interaction errors: which definition does the paper use? (a) the repo's estimator, clipped to [0, 1], or
-     unclipped (only unclipped reproduces v3's maxima 30.5 / 25.0 / 25.3); (b) mean over all plans or over held-out plans
-     (v3's 4.6 -> 2.4 on math_q15_7 is the held-out mean).
-  5. The corrected results.tex and intro.tex are not on this Mac (only ~/Downloads/AgentQO_ICML_Draft/ from Dec 12,
-     without results.tex), and I cannot open the Project. Please put them, or the updated package zip, on the Mac
-     (e.g. ~/Downloads) and say where.
-- Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT. Report due Dec 18 12:00 CT.
+## Running now (updated 2026-12-18 08:45 CT)
+- PI answers 4 and 5 logged (fairness log 172): the paper's interaction errors use the clipped estimator and held-out
+  plans (provenance.md row 8); the Dec 18 package is in ~/Downloads/AgentQO_ICML_Draft_Dec18/ (no paper file edited).
+- PAPER NUMBER AUDIT DONE: results/v2/B/paper_audit_20261218.md (every number in the seven files, with its node source).
+  11 mismatches (M1-M11) and 3 numbers with no node source (N1-N3), listed at the top:
+  M1 AgentQO "4.8 CPU-s" is a Mac-made file (node: 3.1); M2 verifier-only 0.81 (node 0.790); M3 researcher -8.5 (node
+  -9.0); M4 "up to 16 points on math" (node: 21.5 on math_q3_14); M5 run-to-run "1-2.6" (node 0.1-2.6); M6 structural
+  rule "24-28" on coding (node: 0 and 8); M7 "9.4 -> 7.5" (node 7.446 -> 7.4); M8 "up to 0.07" (0.075); M9 1,024-plan
+  space not tied at 1%; M10 three-tier also wins at 1%; M11 Atlas flags six files, not five. N1 "15 of 17 settings ...
+  one to three agents", N2 "six settings, 0.8 / 1.0 / 3.4", N3 "verifier helps on 20-37%": no node output computes them.
+- Final sync, node coverage check (fairness log 173: 706 node-only files to copy, 2,466 job-log conflicts per the PI
+  rule), then a verified backup: running.
+- IS THE NODE STILL NEEDED? Only for N1-N3: if the paper keeps any of them, each needs a small committed script run on
+  the node (your rule). If they are cut or reworded, the node is not needed once the coverage fix and its backup are
+  verified (time stamp to follow here). Every other mismatch has its node value already.
+- OPEN QUESTION 6 for the PI: keep N1-N3 (then I compute them on the node, about 1 hour) or drop them?
+- Lease ends Dec 21 17:43 CT (fairness log 145); everything done by Dec 21 12:00 CT.
 
 ## Prompt B milestones
 | milestone | state |
