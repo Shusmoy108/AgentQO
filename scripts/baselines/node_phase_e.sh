@@ -8,7 +8,7 @@ cd ~/AgentQO
 source scripts/baselines/node_env.sh
 P=third_party/.venvs/main/bin/python; M=third_party/.work/superseded/mac_registered
 C=results/v2/B/node_inputs/compare.txt
-[ "$(grep -c "^matrix DIFFERS" $C)" = "$(grep -c "^matrix DIFFERS: .*/result.json$" $C)" ] && grep -q "^atlas: identical" $C && [ "$(sed -n '/^tables/,/^matrices/p' $C | wc -l)" = 2 ] \
+[ "$(grep -c "^matrix DIFFERS" $C)" = "$(grep -c "^matrix DIFFERS: .*/result.json$" $C)" ] && grep -q "^atlas: identical" $C && [ "$(sed -n '/^tables/,/^matrices/p' $C | grep -cv '^tables\|^matrix\|^matrices')" = 0 ] \
   || { echo "entry 154 inputs not identical: stop"; exit 1; }
 mv_mac() { for p in "$@"; do [ -e "$p" ] || continue; d=$M/$p; [ ! -e "$d" ] || { echo "exists: $d"; exit 1; }
            mkdir -p "$(dirname "$d")"; mv "$p" "$d"; done; }
