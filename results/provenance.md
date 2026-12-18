@@ -1,0 +1,35 @@
+# Provenance of every paper result (fairness log 155-157)
+
+Rule (entry 157): nothing in the paper comes from a computation on the Mac; every number, table and figure input is
+produced on the Chameleon CPU node (host `agentqo-test`). The Mac only stores synced copies and the SSD backup.
+Column "made on" is the machine of the CURRENT output; it becomes "node" when the node rerun replaces it. Every
+commit below was made from the Mac; "lease VM" = computed on a Chameleon GPU-lease VM during the measurement lease
+(run log or MANIFEST), committed from the Mac afterwards. Raw measurements (per-call, per-problem and per-request
+records of the lease: h3_calls.csv, h3_per_problem.csv, calls_*.csv, run_*.csv) are data, recorded on the lease VMs;
+they are inputs, not computations. Rerun procedure: fairness log 156 (results/v2/B/provenance/commands.md);
+comparison per group in results/v2/B/provenance/<group>/compare.csv.
+
+Updated 2026-12-17 20:00 CT (before any provenance rerun).
+
+| # | paper result | script (command) | commit | inputs | made on | output path | node rerun |
+|---|---|---|---|---|---|---|---|
+| 1 | the 17 response tables, latency tables, isolated profiles, cost check; baseline input matrices | python -m agentqo.baselines.tables | 680d17b7e (current code unchanged) | results/v2/{P1..P4b,P2b,P2c,X*}/<setting>/{plans,labels}/ raw records; configs/v2_prices.yaml; tag latsim-frozen predictions | Mac | results/v2/B/tables/; third_party/.work/matrices/ | entry 154 (~/aq_analysis, byte compare) |
+| 2 | Atlas latency estimates (HB2 estimator a) | python -m agentqo.baselines.adapters.atlas --out results/v2/B/raw/atlas/latency_estimates.csv | current | row 1 tables; third_party/Atlas @ pinned | Mac | results/v2/B/raw/atlas/ | entry 154 |
+| 3 | latsim fidelity (938 X1, 402 X1b pairs), analytic baseline (H3c-fair), summed-latency baselines (mean_sum-fair, sum of means), Kendall tau | agentqo.latsim fit, predict, rev2, h3cfair, matched, report, compare | tags latsim-frozen (04c5bbde1), rev1 (2009dcd16), rev2 (b3d0bdd6), h3cfair (30f7cf66c); e29300fe5; e109153c6 | P5, P5/h4grid, X1, X1b, X1c placement records | Mac | results/latsim/ | groups latsim_* |
+| 4 | interference fits: directed (AgentIconq), symmetric (B2), load-only (B1), none (B0); held-out errors | scripts/h4_fit.py fit / fit-mps | 5bfd9fe02; c444e4f38 | P5/h4grid/<pair>/{grid,p2}; X1c/phi/{grid,p2} request logs | lease VM | results/v2/P5/h4grid/<pair>/fit/; results/v2/X1c/phi/fit/ | groups h4grid_fits, x1c_phi_fit |
+| 5 | joint vs sequential plan-placement (A2, 10/10); best plan changes with placement (H3a, 9/10); API vs GPU-time pricing (H4a, 10/10); Kendall tau A3; interaction errors H2 (additive vs pairwise, math_q15_7 0.046 -> 0.024 = 4.6 -> 2.4 points); structural rule (rules); upgrade-value regret H1b | scripts/v2/run_phase.sh P6 (cost_report, rules_report, routing_offline, adaptive_check, pareto, tiers_report, hypotheses_report) | 252a12bfb (= bfb01b10e code) | P1-P4b, P2b, P2c labels/plans records; P5 placement summaries | lease VM | results/v2/P6/ | group p6 |
+| 6 | MPS results; Table P5 (Figure 1a) | P5 placement_summary.csv (aggregation at the end of scripts/v2/run_placement.py); SUMMARY.md (scripts/v2/summarize_phase.py report) | 252a12bfb | P5/<placement>/run_*.csv | lease VM | results/v2/P5/*/placement_summary.csv, results/v2/P5/SUMMARY.md | group p5_summary (summarize_phase.py report; placement_summary recomputed with run_placement.py's own pct and formulas) |
+| 7 | upgrade-value regret RQ1 / H1d; adaptive checking H5c, H5c-b2 | tools_lease/x11_h_analysis.py | 8dfe3ee6e | X5, X7, X11 per-problem records | Mac | results/v2/X11/{H1d,H5c}/ | group x11 |
+| 8 | additive and pairwise interaction errors: the 30.5 max | SOURCE NOT YET LOCATED (asked the PI); 4.6 -> 2.4 is row 5 | - | - | ? | ? | after the PI names the table |
+| 9 | search tests S1, S2, S4 | scripts/search/run_search.py --seeds 30; scripts/search/summarize.py | fcd294d8a; 1dd2659f5 | lease plans tables (search ground truth) | Mac | results/search/{results.csv, hypotheses_search.md, s2_/s4_paired_cells.csv, summary_*.csv} | groups search_run, search_s5c |
+| 10 | S4b | scripts/search/s4b.py repro / run (worktree 5572a92e) | registered prereg-s4b-v1 | X1b loads, s4_redesign gate | Mac | results/search/s4b/ | phase (e), entry 152 |
+| 11 | S5, S5b, S5c | scripts/search/{s5_rescore, s5b, s5c}.py | b0d6015bd; 4dafa882e; 1dd2659f5 | X2, X8, X9 plans records | Mac | results/search/{S5.md, s5_x2_rescore.csv, s5b/, s5c/} | groups search_s5, search_s5b, search_s5c |
+| 12 | three-tier exploratory search | scripts/search/exploratory.py --seeds 30 | fb91773d5 | math_tiers etc. | Mac | results/search/exploratory/ | group search_exploratory |
+| 13 | split confirmation HS1, HS1-B; within-run selection bias E6 (+5.05) | scripts/split_confirmation/{derive_tables, run, summarize}.py | as registered (prereg-split-v1; code = b058263dc) | results/split_confirmation/tables (from row 1 tables) | Mac | results/split_confirmation/{tables, raw_parts, raw, summary.md} | phase (e) |
+| 14 | run-to-run confound check | scripts/split_confirmation/run_to_run.py | same | results/v2/<run>/h3_per_problem.csv | Mac | results/split_confirmation/exploratory/run_to_run.csv | phase (e), added |
+| 15 | item 3 (baselines' winner's curse) incl. cost share and CIs | scripts/split_confirmation/baseline_curse.py (cells: baseline_record_all.py) | frozen b058263dc | baseline cells (node, entry 119); node 10% rows; node split rows | Mac (scoring); node (cells) | results/split_confirmation/exploratory/baseline_curse.{csv,md} | phase (e) |
+| 16 | baseline batch rows (every method, 20 seeds) | scripts/baselines/run_baselines.py; run_ours.py | 5ad0ffccf / d518d9eb3 (runner), adapters unchanged | matrices (row 1) | node (2,466 of 2,467 Mac-run jobs rerun 2026-12-17; 1 running) + node batch | third_party/.work/raw_parts, results/v2/B/raw | entries 147-153 |
+| 17 | HB1-HB4 (option (b) primary; literal rule (a) sensitivity) | scripts/baselines/analyze.py [--literal-cap] | current | node rows only | not yet run | results/v2/B/{metrics, hb, figures, summary.md}; sensitivity_literal_cap/ | after rows 1-16 are node |
+| 18 | fidelity table | results/v2/B/fidelity.md (from rows 19 and the adapter tests: python -m pytest tests/test_baselines_adapters.py) | current | rows 19 | Mac (tests) | results/v2/B/fidelity.md | rerun tests on the node; table rewritten from node results |
+| 19 | reproduction checks | scripts/baselines/reproduction_checks.sh; repro_summary.py | current | authors' released data in third_party/ (llmselector db copied from the Mac's .repro as input data) | Mac (2026-12-11), except SCOPEOptimizer and ConfigOptimizer (node, entries 93, 115) | third_party/.repro/, results/v2/B/reproduction_checks.md | rerun on the node |
+| 20 | compute and memory (CPU seconds, peak GiB per method) | scripts/baselines/compute_table.py; agentqo_peak.py | current | node job logs | Mac (compute_table.py run 2026-12-17); node (AgentQO peaks, 60 jobs) | results/v2/B/compute/ | rerun on the node after all rows exist (incl. agentqo_peak --all-settings, entry 154) |
