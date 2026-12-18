@@ -25,6 +25,7 @@ WT = ROOT / "third_party/.work/prov"
 OUT = ROOT / "results/v2/B/provenance"
 PY = str(ROOT / "third_party/.venvs/main/bin/python")
 TOL = 1e-9
+OWN = {"p6": ("results/v2/P6/",)}   # output trees whose DONE markers would make a step skip itself
 EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"   # sha256 of an empty file
 X1 = "results/v2/X1/*/*/placement_summary.csv,results/v2/X1_vm*/*/*/placement_summary.csv"
 X1B = "results/v2/X1b*/*/*/placement_summary.csv"
@@ -135,7 +136,8 @@ def run(g):
         for ln in m.read_text().splitlines():
             h, _, p = ln.partition("  ")
             f = m.parent / p
-            if p.endswith("DONE") and h == EMPTY and f.parent.is_dir() and not f.exists():
+            own = any(str(f.relative_to(w)).startswith(o) for o in OWN.get(g, ()))   # its own outputs' markers: never
+            if p.endswith("DONE") and h == EMPTY and f.parent.is_dir() and not f.exists() and not own:
                 f.touch()
                 done += 1
     if g == "x11":   # stand-ins for the Mac paths the script reads (script unedited)
