@@ -12,8 +12,8 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
 - Sync conflicts: PI rule applied (fairness log 171), three conflicts listed in the report (section 5b); the two job
   logs were node logs misplaced by node_rerun.py, now back in place. The sync scripts apply the rule automatically.
 - provenance.md: every row says node, except row 22 (hp_generations: Mac-made, not used for any number in the paper).
-- Mac: replace sync of the HB, interaction and compute outputs, then a verified SSD backup: running (started 23:00).
-  Last verified backup: Dec 17 22:18 CT (38,453 files).
+- Mac: replace sync of the HB, interaction and compute outputs done 22:57 (66 copied, sha256 ok).
+  Verified SSD backup: Dec 18 01:02 CT (baselines_backup_20261217T225758, 42,186 files, shasum -c ok, manifest covers every file).
 - OPEN QUESTIONS for the PI (waiting; nothing guessed):
   4. RQ2 interaction errors: which definition does the paper use? (a) the repo's estimator, clipped to [0, 1], or
      unclipped (only unclipped reproduces v3's maxima 30.5 / 25.0 / 25.3); (b) mean over all plans or over held-out plans
