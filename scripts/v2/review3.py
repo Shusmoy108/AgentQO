@@ -67,7 +67,7 @@ for s, gs in lt.groupby("setting"):
     probs = load_setting(str(ROOT / "results/v2"), s)
     for pl, gp in gs.groupby("placement"):
         dirs = [ROOT / "results/v2" / Path(f).parent for f in cov[(cov.setting == s) & (cov.placement == pl)].summary]
-        summ = pd.concat(pd.read_csv(d / "placement_summary.csv").assign(_dir=str(d)) for d in dirs)
+        summ = pd.concat(pd.read_csv(d / "placement_summary.csv").assign(src_dir=str(d)) for d in dirs)
         summ = summ[summ.k == K]
         for plan in gp.plan:
             models = sorted({c[0] for p in probs[plan] for c in p})
@@ -79,8 +79,8 @@ for s, gs in lt.groupby("setting"):
             assert len(m) >= 2, (s, plan, pl)
             per_rep = []
             for r in m.itertuples():
-                run = pd.read_csv(Path(r._dir) / f"run_{plan}_r{r.repeat}.csv")
-                calls = pd.read_csv(Path(r._dir) / f"calls_{plan}_r{r.repeat}.csv")
+                run = pd.read_csv(Path(r.src_dir) / f"run_{plan}_r{r.repeat}.csv")
+                calls = pd.read_csv(Path(r.src_dir) / f"calls_{plan}_r{r.repeat}.csv")
                 assert len(run) == r.n, (s, plan, pl, r.repeat)
                 union = {}
                 for t, c in calls.groupby("task_id"):
