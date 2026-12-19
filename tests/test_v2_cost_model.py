@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from agentqo.metrics.cost_model import (api_usd, estimated_throughput_costs, gpu_usd, large_small_ratio, load_prices,
+from agentqo.metrics.cost_model import (api_usd, estimated_throughput_costs, gpu_usd, gpus_for, large_small_ratio, load_prices,
                                         fit_token_rates, measured_throughput_costs, price_plans, rank_agreement)
 from agentqo.metrics.io import mark_done, resolve_output_dir
 from scripts.v2.model_env import exports, load_models
@@ -131,6 +131,39 @@ def test_token_rates_recover_prefill_and_decode_and_flag_fallbacks():
     assert row["gpu_usd_throughput_separate"] == pytest.approx(2 * max(1000 * a_true + 100 * b_true, 1000 * 0.002 + 100 * 0.04))
     assert row["gpu_cost_basis_shared"] == "fallback_latency"  # no shared rates: flagged, latency price
     assert row["gpu_usd_throughput_shared"] == pytest.approx(row["gpu_seconds_shared"])
+
+
+def test_gpus_reserved_vs_needed():
+    """Fairness log 183: "reserved" (default) charges separate 2 GPUs for any plan; "needed" charges the models used."""
+    assert [gpus_for("separate", n) for n in (1, 2)] == [2, 2] and gpus_for("shared", 2) == 1
+    assert [gpus_for("separate", n, "needed") for n in (1, 2, 3)] == [1, 2, 2]
+    assert gpus_for("shared", 2, "needed") == 1 and gpus_for("shared_mps", 1, "needed") == 1
+    with pytest.raises(ValueError):
+        gpus_for("separate", 1, "some")
+    summary = [{"plan": p, "placement": pl, "repeat": "0", "n": "10", "throughput_per_s": "0.5"}
+               for p in ("all_small", "only_verifier") for pl in ("separate", "shared")]
+    sec = lambda rows: {(r["plan"], r["placement"]): r["gpu_seconds_per_problem"] for r in rows}  # noqa: E731
+    old = sec(measured_throughput_costs(summary, 3600))
+    assert old == sec(measured_throughput_costs(summary, 3600, gpus="reserved"))
+    assert old[("all_small", "separate")] == 4.0 and old[("only_verifier", "separate")] == 4.0
+    new = sec(measured_throughput_costs(summary, 3600, gpus="needed", models_used={"all_small": 1, "only_verifier": 2}))
+    assert new[("all_small", "separate")] == 2.0 and new[("only_verifier", "separate")] == 4.0
+    assert new[("all_small", "shared")] == old[("all_small", "shared")] == 2.0
+    with pytest.raises(ValueError):
+        measured_throughput_costs(summary, 3600, gpus="needed")
+    rates = {(m, pl): {"a": 0.001, "b": 0.01} for m in ("S", "L") for pl in ("separate", "shared", "shared_mps")}
+    one = lambda: price_plans([{**call("one", "t", "large"), "model": "L"}], PRICES)  # noqa: E731
+    two = lambda: price_plans([{**call("two", "t", "small"), "model": "S"}, {**call("two", "t", "large"), "model": "L"}], PRICES)  # noqa: E731
+    r1, r2, n1, n2 = one(), two(), one(), two()
+    for rows in (r1, r2):
+        estimated_throughput_costs(rows, rates, 3600)
+    for rows in (n1, n2):
+        estimated_throughput_costs(rows, rates, 3600, gpus="needed")
+    busy = 1000 * 0.001 + 100 * 0.01
+    assert r1[0]["gpu_usd_throughput_separate"] == pytest.approx(2 * busy)          # reserved: 2 GPUs, one idle
+    assert n1[0]["gpu_usd_throughput_separate"] == pytest.approx(busy)              # needed: 1 GPU
+    assert n2[0]["gpu_usd_throughput_separate"] == pytest.approx(r2[0]["gpu_usd_throughput_separate"]) == pytest.approx(2 * busy)
+    assert n1[0]["gpu_usd_throughput_shared"] == pytest.approx(r1[0]["gpu_usd_throughput_shared"])
 
 
 def test_rank_agreement_for_a3():

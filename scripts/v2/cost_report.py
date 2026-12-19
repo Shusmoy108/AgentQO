@@ -30,10 +30,13 @@ def main() -> None:
     ap.add_argument("--prices", default="configs/v2_prices.yaml")
     ap.add_argument("--placement", default="", help="P5 run directories, comma separated (FIX 5)")
     ap.add_argument("--output-dir", default="results/v2/cost")
+    ap.add_argument("--gpus", choices=["reserved", "needed"], default="reserved",
+                    help="GPUs charged on separate: reserved (2, default) or needed (models the plan uses; fairness log 183)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
-    out, done = resolve_output_dir(args.output_dir, args_config(args), create=not args.dry_run)
+    drop = ("dry_run", "workers", "output_dir") + (("gpus",) if args.gpus == "reserved" else ())  # old runs resume as before
+    out, done = resolve_output_dir(args.output_dir, args_config(args, drop), create=not args.dry_run)
     if args.dry_run:
         print(f"would price {args.calls} with {args.prices} into {out}")
         return
@@ -53,10 +56,17 @@ def main() -> None:
     rate = prices["gpu_hour_usd"]
     rates = fit_token_rates(runs) if runs else {}
     if runs:
-        write_csv(out / "placement_costs.csv", measured_throughput_costs([r for s_, _ in runs for r in s_], rate))
+        used = {}
+        for _, calls in runs:
+            for c in calls:
+                used.setdefault(c["plan"], set()).add(c["model"])
+        write_csv(out / "placement_costs.csv", measured_throughput_costs([r for s_, _ in runs for r in s_], rate, args.gpus,
+                                                                         {p: len(m) for p, m in used.items()}))
     write_csv(out / "token_rates.csv", [{"model": m, "placement": p, **v} for (m, p), v in sorted(rates.items())],
               fieldnames=["model", "placement", "a", "b", "alpha_latency", "beta_latency", "n_calls"])
-    estimated_throughput_costs(rows, rates, rate)
+    estimated_throughput_costs(rows, rates, rate, args.gpus)
+    if args.gpus != "reserved":
+        summary["gpus"] = args.gpus
     summary["p5_runs"] = [d.name for d in dirs if (d / "placement_summary.csv").exists()]
     summary["gpu_cost_basis"] = {p: dict(sorted(Counter(r[f"gpu_cost_basis_{p}"] for r in rows).items()))
                                  for p in GPUS_RESERVED}

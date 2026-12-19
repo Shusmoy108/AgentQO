@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping
+from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 import numpy as np
 import yaml
@@ -87,16 +87,31 @@ def large_small_ratio(rows: Iterable[Mapping[str, Any]], column: str = "api_usd"
 
 # GPUs a placement reserves: separate puts each model on its own GPU.
 GPUS_RESERVED = {"separate": 2, "shared": 1, "shared_mps": 1}
+
+
+def gpus_for(placement: str, n_models: int, gpus: str = "reserved") -> int:
+    """GPUs charged on a placement. "reserved" (default): the placement's GPUs (GPUS_RESERVED), whatever the plan uses.
+    "needed" (fairness log 183): the distinct models the plan uses on separate (1 or 2), 1 on shared and shared_mps."""
+    if gpus == "reserved":
+        return GPUS_RESERVED[placement]
+    if gpus == "needed":
+        return min(max(int(n_models), 1), GPUS_RESERVED[placement])
+    raise ValueError(f"gpus must be 'reserved' or 'needed', not {gpus!r}")
 TIERS = ("small", "large")
 
 
-def measured_throughput_costs(summary_rows: Iterable[Mapping[str, Any]], gpu_hour_usd: float) -> List[Dict[str, Any]]:
+def measured_throughput_costs(summary_rows: Iterable[Mapping[str, Any]], gpu_hour_usd: float, gpus: str = "reserved",
+                               models_used: Optional[Mapping[str, int]] = None) -> List[Dict[str, Any]]:
     """P5: per (run, plan, placement), GPUs reserved x wall / problems, priced; mean over repeats.
-    ``run`` names the P5 directory (model set and task), when the caller sets it."""
+    ``run`` names the P5 directory (model set and task), when the caller sets it. gpus="needed" (see gpus_for) needs
+    models_used: plan -> number of distinct models the plan uses."""
+    if gpus == "needed" and models_used is None:
+        raise ValueError('gpus="needed" needs models_used')
     cells: Dict[tuple, List[float]] = defaultdict(list)
     for r in summary_rows:
         tput = float(r["throughput_per_s"])  # problems completed / wall seconds
-        cells[(r.get("run", ""), r["plan"], r["placement"])].append(GPUS_RESERVED[r["placement"]] / tput)
+        n = models_used[r["plan"]] if gpus == "needed" else 0
+        cells[(r.get("run", ""), r["plan"], r["placement"])].append(gpus_for(r["placement"], n, gpus) / tput)
     return [{"run": run, "plan": plan, "placement": placement, "gpu_seconds_per_problem": sum(v) / len(v),
              "gpu_usd_throughput": gpu_usd(sum(v) / len(v), gpu_hour_usd), "source": "measured", "repeats": len(v)}
             for (run, plan, placement), v in sorted(cells.items())]
@@ -150,15 +165,17 @@ def fit_token_rates(runs: Iterable[tuple]) -> Dict[tuple, Dict[str, float]]:
 
 
 def estimated_throughput_costs(rows: List[Dict[str, Any]], rates: Mapping[tuple, Mapping[str, float]],
-                               gpu_hour_usd: float) -> None:
+                               gpu_hour_usd: float, gpus: str = "reserved") -> None:
     """Add gpu_usd_throughput_<placement> and gpu_cost_basis_<placement> to price_plans rows.
 
     separate: 2 GPUs held for the busier model's time; shared: 1 GPU for both models' time;
     time per tier = a_m x prompt tokens + b_m x completion tokens. Without rates for a model
     the plan uses, the latency price stands in (memory fraction on a shared GPU) with basis
-    "fallback_latency"."""
+    "fallback_latency". gpus="needed" charges the GPUs the plan needs (gpus_for; models = tiers with tokens)."""
     for row in rows:
-        for placement, gpus in GPUS_RESERVED.items():
+        used = sum(1 for t in TIERS if float(row.get(f"tokens_in_{t}", 0.0)) or float(row.get(f"tokens_out_{t}", 0.0)))
+        for placement in GPUS_RESERVED:
+            n_gpus = gpus_for(placement, used, gpus)
             secs, ok = [], True
             for tier in TIERS:
                 tin, tout = float(row.get(f"tokens_in_{tier}", 0.0)), float(row.get(f"tokens_out_{tier}", 0.0))
@@ -172,7 +189,7 @@ def estimated_throughput_costs(rows: List[Dict[str, Any]], rates: Mapping[tuple,
                 secs.append(r["a"] * tin + r["b"] * tout)
             if ok:
                 busy = max(secs) if placement == "separate" else sum(secs)
-                row[f"gpu_usd_throughput_{placement}"] = gpu_usd(gpus * busy, gpu_hour_usd)
+                row[f"gpu_usd_throughput_{placement}"] = gpu_usd(n_gpus * busy, gpu_hour_usd)
                 row[f"gpu_cost_basis_{placement}"] = "estimated_rates"
             else:
                 lat = row["gpu_seconds"] if placement == "separate" else row["gpu_seconds_shared"]
