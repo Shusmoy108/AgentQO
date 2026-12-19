@@ -26,7 +26,8 @@ OBS = {"cc_gittins": {"offline_radial_gittins.py:2170", "offline_radial_gittins.
        "cc_gittins_3d": {"offline_three_objective_gittins.py:186"},
        "ape_k_3d": {"offline_pareto_baselines.py:210"},
        "random_questions_3d": {"offline_three_objective_random_search.py:85"},
-       "random_questions": {"offline_multiobjective_random_search.py:213"}}
+       "random_questions": {"offline_multiobjective_random_search.py:213"},
+       "official_no_diagnoser": {"llmselector:generate"}}   # its allocation rows (fairness log 203) are not evaluations
 CPU = next((ln.split(":", 1)[1].strip() for ln in open("/proc/cpuinfo") if ln.startswith("model name")), "")
 COMMIT = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 

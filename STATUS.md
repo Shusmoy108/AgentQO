@@ -34,6 +34,7 @@ The registered K / mean throughput conversion overstates math throughput by abou
 - Step 1 DONE: logging-only change (agentqo/baselines/evallog.py + hooks in our adapters and AgentQO's Evaluator); unit test 10/10 off == on, 20/20 identical to registered (results/v2/deploy2/check_unit.md).
 - Step 2 RUNNING since 2026-12-19 (node, 64 parallel, governor on): 972 jobs (6 settings; AgentQO, CC-Gittins 2/3, APE-k 3, random questions 3, MALBO, SCOPE x3 eps, LLMSelector). Progress lines below every 2 hours.
 - Deadlines: reruns complete by Dec 21 12:00 CT or the method is excluded by name; tag by Dec 21 14:00 CT or stop, sync, back up, report.
+- FLAG (fairness log 203c, no action taken): prereg-deploy-v1's deploy_cost.py:87 charged AgentQO's predicted cost at nmod GPUs on shared too (registered rule: 1 GPU shared). v1 numbers unchanged; DEP2 uses the registered rule. Decide whether v1 needs a correction note.
 - OPEN QUESTION 10 (DEP2, fairness log 202): prereg-deploy-v1's comparator "random questions" is the 2-objective agentopt_random_questions; the DEP2 rerun list says 3 objectives. Both are being rerun with logging. Which is DEP2's comparator? Default if no answer before tagging: 2-objective (as prereg-deploy-v1 and the registration's "comparators identical").
 
 ## Question 9 (2026-12-19), ANSWERED: run (a) and (b) (fairness log 197-199); results in results/v2/review/REVIEW4_20261219.md

@@ -78,6 +78,8 @@ def run(data: Path, seed: int):
     order = sorted(sys_.seen, key=sys_.seen.get)
     for r, q in order:                          # DEP2 log: distinct cells in the order of their first evaluation
         evallog.add(f"s{seed}", sys_.plans[r], q, "llmselector:generate")
+    for r, c in zip(rows, cells):               # DEP2 log: its allocation after each iteration; col = cells evaluated then
+        evallog.add(f"s{seed}", sys_.plans[r], c, "llmselector:allocation")
 
     def usd(n):
         return float(sum(sys_.cost[c] for c in order[:n]))
