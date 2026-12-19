@@ -30,7 +30,8 @@ D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every vari
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
 The registered K / mean throughput conversion overstates math throughput by about 28% (separate GPUs); not latsim's latency (fairness log 193).
 
-## OPEN QUESTION 8 (2026-12-19): review 3 item 1 (A2 with latsim) stopped at the input check
+## Question 8 (2026-12-19), ANSWERED: option A (fairness log 192); results in REVIEW3_20261219.md section 1A
+Review 3 item 1 (A2 with latsim) had stopped at the input check:
 The registered A2 does not use measured values. Its p95 comes from pareto.py's LatencyModel (h3_calls per-agent latency,
 v2_interference.yaml betas, K=16), and its GPU cost from P5 token-rate estimates (estimated_rates, some fallback_latency).
 It also includes shared_mps. Measured X1 values at K=16 exist for 6 of the 10 settings, separate and shared only (no
@@ -307,7 +308,7 @@ identical (entry 100)."
 
 ## Backups (fairness log 114)
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
-A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-17 11:36 CT (32,334 files, incl. all 6 exploratory 4-hour jobs; manifest covers every file).
+A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-19 09:07 Mac time, baselines_backup_20261219T060514 (56,720 files; manifest covers every file). Coverage gap fixed (fairness log 194): backups before it lacked results/v2/review, P6, n1_n3, deploy, interaction; this one has them (42/911/3/13/3 files, equal to the Mac). It holds the corrected DEPLOY text under superseded/mac_registered only (fairness log 195); the next backup has it at its path.
 
 ## Waiting for the PI
 - Nothing now. Entry 140 decided: option (b) (fairness log 142); ege_sr_3d rule (143); extended Mac vs node check (144).
