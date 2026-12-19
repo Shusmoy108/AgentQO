@@ -40,6 +40,8 @@ The registered K / mean throughput conversion overstates math throughput by abou
 - FLAG (fairness log 203c, no action taken): prereg-deploy-v1's deploy_cost.py:87 charged AgentQO's predicted cost at nmod GPUs on shared too (registered rule: 1 GPU shared). v1 numbers unchanged; DEP2 uses the registered rule. Decide whether v1 needs a correction note.
 - FLAG 203c ANSWERED (PI 2026-12-19): v1 script and outputs stay unchanged. After DEP2 and Review 5 finish: a fairness entry, then a corrected v1 (same registration; only line 88 changed to gpus_for(placement, n_models, "needed")) in results/v2/deploy/corrected_gpus/ (scripts/v2/deploy_cost_corrected_gpus.py), reported beside v1 registered and labeled a post hoc correction that favors AgentQO.
 - Progress 2026-12-19 11:30 CT: 273 of 972 reruns ok, 0 failed.
+- Steps 2-4 DONE 2026-12-19 (fairness log 206-209): 1,092 of 1,092 reruns byte-identical, no method excluded; registered and tagged prereg-deploy2-v1 (85a3d83bf). Step 5 (deploy_cost_v2.py) RUNNING on the node since 14:16 CT.
+- Review 5 DONE (fairness log 204, 208): results/v2/review/REVIEW5_20261219.md (node; in the final sync).
 - QUESTION 10 ANSWERED (PI 2026-12-19, fairness log 207): the 2-objective random questions, as in prereg-deploy-v1; stated explicitly in the registration text before tagging.
 
 ## Question 9 (2026-12-19), ANSWERED: run (a) and (b) (fairness log 197-199); results in results/v2/review/REVIEW4_20261219.md
