@@ -59,8 +59,8 @@ def summ(g):
                       "sim. concurrency (median)": g.pred_conc.median()})
 
 
-ta = a.groupby(["task", "placement"]).apply(summ, include_groups=False).reset_index()
-sa = a.groupby(["setting", "placement"]).apply(summ, include_groups=False).reset_index()
+ta = pd.DataFrame([{"task": k[0], "placement": k[1], **summ(x)} for k, x in a.groupby(["task", "placement"])])
+sa = pd.DataFrame([{"setting": k[0], "placement": k[1], **summ(x)} for k, x in a.groupby(["setting", "placement"])])
 a[KEY + ["task", "pred_conc", "pred_mean_s", "tput_ms", "pred_tput", "meas_tput", "r_ms", "r_reg"]].to_csv(
     OUT / "review4_a_pairs.csv", index=False)
 ta.to_csv(OUT / "review4_a_by_task.csv", index=False)
