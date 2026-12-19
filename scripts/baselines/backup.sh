@@ -16,7 +16,7 @@ for d in third_party/.work/raw_parts_secondary third_party/.work/exploratory_cap
 # node-only rule (fairness log 157): every result tree the node reruns replace, whole
 for d in results/search results/split_confirmation results/latsim; do [ -d $d ] && cp -RX $d "$B/results/"; done
 # node review/analysis trees synced since 2026-12-18 (fairness log 194): they were missing from the backup
-for d in results/v2/review results/v2/P6 results/v2/n1_n3 results/v2/deploy results/v2/interaction; do [ -d $d ] && cp -RX $d "$B/results/v2/"; done
+for d in results/v2/review results/v2/P6 results/v2/n1_n3 results/v2/deploy results/v2/deploy2 results/v2/interaction; do [ -d $d ] && cp -RX $d "$B/results/v2/"; done
 # results trees on the node that no backup held (fairness log 196)
 for d in results/v2_dry_a13 results/v2_q4 results/v2_t20_logs results/v2_t20_zips results/v2_t20b results/v2_t20b_logs results/v2_t20b_zips results/v2_t20c results/v2_t20c_logs results/v2_t20c_zips; do [ -d $d ] && cp -RX $d "$B/results/"; done
 cp -X results/provenance.md "$B/results/"
