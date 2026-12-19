@@ -5,7 +5,8 @@ No feasibility, cost or comparison number. Node only.
     third_party/.venvs/main/bin/python scripts/v2/deploy2_check.py unit     # Step 1 unit test: off vs on vs registered
     third_party/.venvs/main/bin/python scripts/v2/deploy2_check.py reruns   # Step 3: every rerun job vs registered
 Identical = the job's output CSV has the same sha256 as the registered job's (third_party/.work/raw_parts/...; AgentQO:
-results/v2/B/raw/agentqo/<setting>.csv). Also: its rows appear, in order, in the merged registered CSV. Log check: per
+results/v2/B/raw/agentqo/<setting>.csv). Also: its rows appear in the merged registered CSV (merged files are
+re-sorted, so as a set). Log check: per
 run, the observation reads (fairness log 200) repeat no cell (agentopt) and their distinct count equals the run's largest
 evaluations value (random questions 3 obj., which runs past the largest budget: at least that value).
 Writes results/v2/deploy2/check_<mode>.csv and check_<mode>.md (host/CPU/commit header)."""
@@ -43,11 +44,6 @@ def registered(fam, m, s, key):
 
 def merged(fam, m, s):
     return RAW / "agentqo" / f"{s}.csv" if fam == "agentqo" else RAW / f"{fam}_{m}" / f"{s}.csv"
-
-
-def in_order(sub, full):
-    it = iter(full)
-    return all(any(x == y for y in it) for x in sub)
 
 
 def log_check(m, out: Path, evp: Path):
@@ -106,7 +102,7 @@ def main():
                    "sha_rerun": sha(out), "sha_registered": sha(reg)}
             row["identical"] = row["sha_rerun"] is not None and row["sha_rerun"] == row["sha_registered"]
             mg = merged(fam, m, s)
-            row["rows_in_merged"] = mg.exists() and in_order(lines(out), lines(mg))
+            row["rows_in_merged"] = mg.exists() and set(lines(out)) <= set(lines(mg))   # merged files are re-sorted
             evp = out.with_suffix(".evals.csv")
             if root.name != "off":
                 row["log_ok"], row["log_detail"] = log_check(m, out, evp)

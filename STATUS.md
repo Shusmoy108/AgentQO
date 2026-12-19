@@ -30,6 +30,11 @@ D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every vari
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
 The registered K / mean throughput conversion overstates math throughput by about 28% (separate GPUs); not latsim's latency (fairness log 193).
 
+## DEP2 (PI 2026-12-19): fair end-to-end deployment test, equal information (fairness log 200-201)
+- Step 1 DONE: logging-only change (agentqo/baselines/evallog.py + hooks in our adapters and AgentQO's Evaluator); unit test 10/10 off == on, 20/20 identical to registered (results/v2/deploy2/check_unit.md).
+- Step 2 RUNNING since 2026-12-19 (node, 64 parallel, governor on): 972 jobs (6 settings; AgentQO, CC-Gittins 2/3, APE-k 3, random questions 3, MALBO, SCOPE x3 eps, LLMSelector). Progress lines below every 2 hours.
+- Deadlines: reruns complete by Dec 21 12:00 CT or the method is excluded by name; tag by Dec 21 14:00 CT or stop, sync, back up, report.
+
 ## Question 9 (2026-12-19), ANSWERED: run (a) and (b) (fairness log 197-199); results in results/v2/review/REVIEW4_20261219.md
 PI note: the paper uses the gpus="needed" A2 maxima (34, 38); 16 and 36 are reserved-mode values. Flag settled.
 Both would be node only, from existing outputs (review3_item1A_pairs.csv and X1 run files), post hoc, no registered number changes.
