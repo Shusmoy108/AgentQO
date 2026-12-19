@@ -23,7 +23,7 @@ for s, g in raw.groupby("setting"):
     for r in g.itertuples(index=False):
         idx = [t.plans.index(p) for p in str(r.plans).split(";") if p]
         assert idx, (s, r.seed, r.budget)
-        rows.append({"setting": s, "seed": r.seed, "budget": float(r.budget), "n_plans": len(idx),
+        rows.append({"setting": s, "seed": r.seed, "budget": str(r.budget), "n_plans": len(idx),
                      "acc": float(np.mean(t.acc[idx])), "share": float(np.mean((t.usd[idx] - lo) / (hi - lo))),
                      "all_large": t.plans.index("all_large") in idx, "hv": hv_ratio(t, idx)})
 d = pd.DataFrame(rows)
