@@ -51,12 +51,12 @@ if (abs((a.r_reg - 1).abs() - a.err) > 1e-12).any():
 
 
 def summ(g):
-    return pd.Series({"pairs": len(g),
-                      "N/makespan: median pred/meas": g.r_ms.median(), "mean |err|": (g.r_ms - 1).abs().mean(),
+    return {"pairs": len(g),
+                      "N/makespan: median pred/meas": g.r_ms.median(), "mean abs err": (g.r_ms - 1).abs().mean(),
                       "within 10%": ((g.r_ms - 1).abs() <= 0.10).mean(),
-                      "K/mean (registered S6): median pred/meas": g.r_reg.median(), "mean |err| ": (g.r_reg - 1).abs().mean(),
+                      "K/mean (registered S6): median pred/meas": g.r_reg.median(), "mean abs err ": (g.r_reg - 1).abs().mean(),
                       "within 10% ": ((g.r_reg - 1).abs() <= 0.10).mean(),
-                      "sim. concurrency (median)": g.pred_conc.median()})
+                      "sim. concurrency (median)": g.pred_conc.median()}
 
 
 ta = pd.DataFrame([{"task": k[0], "placement": k[1], **summ(x)} for k, x in a.groupby(["task", "placement"])])
@@ -108,7 +108,7 @@ md = ["# Review round 4: two descriptive checks (fairness log 197)",
       "", "## (a) latsim throughput by completion count (N / simulated makespan) beside the registered K / mean",
       "N / makespan = simulated concurrency / predicted mean latency, from the frozen-latsim run of section 1A (N = 64, K = 16, "
       "drain included; cross-checked against the makespan in 1A's predicted cost). K / mean and measured throughput: the "
-      "registered S6 file. pred/meas = predicted / measured throughput; |err| = |pred/meas - 1|. Per setting: review4_a_by_setting.csv.", ""]
+      "registered S6 file. pred/meas = predicted / measured throughput; abs err = abs(pred/meas - 1). Per setting: review4_a_by_setting.csv.", ""]
 md += table(ta)
 md += ["## (b) Winner's curse on latency: chosen pairs vs the pool they were chosen from",
        "Rules and limits of REVIEW3 section 1A (limits where sequential has a predicted-feasible choice). Ratio = latsim p95 / "
