@@ -3,7 +3,7 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-19 00:40 CT)
+## Running now (updated 2026-12-19 CT, GPU count correction added)
 - Review fixes (PI decision 2026-12-19) DONE on the node, fairness log 177-182; report results/v2/review/REVIEW_20261219.md:
   1. W1: the joint front differs from the separate-GPU front in 6 of 6 settings (separate-only keeps 73-89% of the joint
      HV). FLAG: the token-pricing check has one shared pair on the front in 6 of 6 settings (expected none), always a
@@ -13,7 +13,13 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
   3. W7: 16.98 H100 GPU-hours of measurement for latsim's inputs, 2.15-6.22 per pair.
   4. LLMSelector: confirmed; share 58% -> 82%, accuracy 0.640 -> 0.731, HV 0.496 -> 0.370 from 1% to 30%.
   5. W4: Atlas p95 within 10% 6.2%, within 20% 17.6%, MAPE 36.5% (latsim 70.8% / 92.5% / 7.9%).
-- Sync (sha256) and verified backup: running (time stamp to follow).
+- GPU COUNT CORRECTION (fairness log 183-185; results/v2/review/REVIEW_gpusneeded_20261219.md; "needed" primary):
+  W1 HV separate-only / joint 0.951-0.993 (old 0.729-0.891); joint front differs 6 of 6, with a mixed plan 5 of 6.
+  Paper: A2 10 of 10, H3a 9 of 10, H4a 10 of 10 all still hold. FLAG: the A2 gaps change: math up to 34.0 points
+  (Qwen 1.5B/7B; 21.5 with Qwen 3B/14B), 10-agent 38 (paper: "up to 21.5 ... (16 with Qwen 1.5B/7B) and 36").
+  Token check: 6 of 7 single-model shared pairs are inside repeat noise; math_granite all_small is not (0.58 s faster).
+- Sync (sha256) and verified backup: the 00:31 sync is done; its backup is running, then a second sync (P6, review) and
+  backup follow automatically (time stamps to follow).
 - The node is still up; nothing else is queued on it.
 
 ## Prompt B milestones
