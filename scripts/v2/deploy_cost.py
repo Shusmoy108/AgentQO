@@ -209,9 +209,9 @@ dep["ratio"] = dep.cost / dep.oracle
 # SCOPE best eps per (variant, setting, budget): highest feasible rate, then lowest mean log cost (feasible), then smaller eps
 best = []
 for (v, s, b), g in dep[dep.method.str.startswith("SCOPE eps")].groupby(["variant", "setting", "budget"]):
-    sc = g.groupby("method").apply(lambda h: (-h.feasible.mean(), h[h.feasible].log_cost.mean() if h.feasible.any() else 1e9,
-                                              float(h.method.iloc[0][9:])))
-    best.append(g[g.method == sc.sort_values().index[0]].assign(method="SCOPE best eps"))
+    sc = {m: (-h.feasible.mean(), h[h.feasible].log_cost.mean() if h.feasible.any() else 1e9, float(m[9:]))
+          for m, h in g.groupby("method")}
+    best.append(g[g.method == min(sc, key=sc.get)].assign(method="SCOPE best eps"))
 dep = pd.concat([dep] + best, ignore_index=True)
 BASE = [m for m in dep.method.unique() if m != "AgentQO"]
 
