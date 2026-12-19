@@ -58,7 +58,7 @@ def run(script: str, cfg: dict, out: Path, extra=()) -> None:
 
 
 def outputs(d: Path) -> dict:
-    return {f.name: f.read_bytes() for f in sorted(d.iterdir()) if f.is_file() and f.name != "run_config.v2.json"}
+    return {f.name: f.read_bytes() for f in sorted(d.iterdir()) if f.is_file() and f.name not in ("run_config.v2.json", "DONE")}
 
 
 def steps(suffix: str, gpus: str) -> None:
@@ -73,11 +73,16 @@ def steps(suffix: str, gpus: str) -> None:
         print(f"{s}: {gpus} done", flush=True)
 
 
-# 1. reproduction check: reserved mode must give the existing files byte for byte
-steps("_gpusreserved_check", "reserved")
-bad = [f"{s}/{st}: {n}" for s in settings for st in ("cost",) + STEPS
-       for n, b in outputs(P6 / s / f"{st}_gpusreserved_check").items() if outputs(P6 / s / st).get(n) != b]
-print(f"reproduction check: {'OK, every output identical' if not bad else 'DIFFERS: ' + '; '.join(bad)}", flush=True)
+# 1. reproduction check: reserved mode must give the existing files byte for byte (DONE markers and configs aside)
+if "--verify-existing" not in sys.argv:                 # fairness log 185: re-verify the finished reserved run
+    steps("_gpusreserved_check", "reserved")
+bad = []
+for s in settings:
+    for st in ("cost",) + STEPS:
+        a, b = outputs(P6 / s / st), outputs(P6 / s / f"{st}_gpusreserved_check")
+        bad += [f"{s}/{st}: {n}" for n in sorted(set(a) | set(b)) if a.get(n) != b.get(n)]
+n_files = sum(len(outputs(P6 / s / st)) for s in settings for st in ("cost",) + STEPS)
+print(f"reproduction check: {f'OK, all {n_files} output files identical' if not bad else 'DIFFERS: ' + '; '.join(bad)}", flush=True)
 if bad:
     sys.exit("STOP: reserved mode does not reproduce the existing P6 outputs; needed mode not run")
 
