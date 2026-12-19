@@ -5,7 +5,10 @@ old vs new. Each step reruns with its saved run_config.v2.json; only the costs f
 
     third_party/.venvs/main/bin/python scripts/v2/p6_gpusneeded.py
 """
+import gzip
+import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,10 +23,33 @@ settings = sorted(d.name for d in P6.iterdir() if (d / "pareto/run_config.v2.jso
 assert len(settings) == 10, settings
 
 
+WORK = ROOT / "third_party/.work/p6_inputs"
+
+
+def materialize(path: str) -> str:
+    """Fairness log 184: an input stored only as .gz is decompressed into WORK, checked against its phase MANIFEST."""
+    if not path or (ROOT / path).exists() or not (ROOT / (path + ".gz")).exists():
+        return path
+    dst = WORK / path
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with gzip.open(ROOT / (path + ".gz"), "rb") as f, open(dst, "wb") as g:
+            shutil.copyfileobj(f, g)
+    phase = Path(*Path(path).parts[:3])                     # results/v2/<phase>
+    rel = str(Path(path).relative_to(phase))
+    want = [ln.split()[0] for ln in (ROOT / phase / "MANIFEST.txt").read_text().splitlines() if ln.split()[1:] == [rel]]
+    got = hashlib.sha256(dst.read_bytes()).hexdigest()
+    if want != [got]:
+        sys.exit(f"STOP: {dst} sha256 {got} does not match the MANIFEST entry {want}")
+    print(f"input {path}: decompressed from .gz, sha256 matches the MANIFEST", flush=True)
+    return str(dst.relative_to(ROOT))
+
+
 def run(script: str, cfg: dict, out: Path, extra=()) -> None:
     assert not out.exists(), f"STOP: {out} exists (never overwritten)"
     args = [sys.executable, f"scripts/v2/{script}"]
     for k, v in cfg.items():
+        v = ",".join(materialize(x) for x in str(v).split(",")) if isinstance(v, str) else v
         args += [f"--{k.replace('_', '-')}", str(v)]
     r = subprocess.run(args + ["--output-dir", str(out.relative_to(ROOT)), *extra], cwd=ROOT, capture_output=True, text=True)
     if r.returncode or not out.exists():
