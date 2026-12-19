@@ -18,9 +18,12 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
   Paper: A2 10 of 10, H3a 9 of 10, H4a 10 of 10 all still hold. FLAG: the A2 gaps change: math up to 34.0 points
   (Qwen 1.5B/7B; 21.5 with Qwen 3B/14B), 10-agent 38 (paper: "up to 21.5 ... (16 with Qwen 1.5B/7B) and 36").
   Token check: 6 of 7 single-model shared pairs are inside repeat noise; math_granite all_small is not (0.58 s faster).
-- Sync (sha256) and verified backup: the 00:31 sync is done; its backup is running, then a second sync (P6, review) and
-  backup follow automatically (time stamps to follow).
-- The node is still up; nothing else is queued on it.
+- Close-out (2026-12-19): sync 10:19 CT (node 10,202 files, all equal, checksums ok); backup
+  /Volumes/Shusmoy/AgentQO/baselines_backup_20261219T101925 VERIFIED 13:01 CT, 58,280 files; DEPLOY_20261219.md in it equals
+  the Mac copy; per-tree counts equal (review 42, deploy 13, P6 911, B 1,180). 74 node-only files copied first
+  (third_party/.work/node_only_closeout_20261219, 74/74 checksums ok).
+- NOT YET IN ANY BACKUP (node only): REVIEW4 outputs, DEP2 (results/v2/deploy2), REVIEW5, corrected v1. One final sync and
+  verified backup after those (SSD 27 GB free: room for one more full backup; fairness log 205). Lease NOT safe to delete yet.
 
 ## Deployment cost (prereg-deploy-v1), 2026-12-19: DONE; question 7 answered (option B + 4 amendments)
 Registered at tag prereg-deploy-v1 (cbf4ceccb); run on the node at bae67c8ac (fairness log 187, 188).
