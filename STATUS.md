@@ -28,7 +28,7 @@ Report: results/v2/deploy/DEPLOY_20261219.md. Registered result: DEP FAILS again
 D2 fails throughout: baselines choose with true accuracy and are 100% feasible; AgentQO is 82.7% (10%) and 73.1% (5%).
 D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every variant (+14-16% primary).
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
-latsim overpredicts math throughput by about 28% (separate GPUs).
+The registered K / mean throughput conversion overstates math throughput by about 28% (separate GPUs); not latsim's latency (fairness log 193).
 
 ## OPEN QUESTION 8 (2026-12-19): review 3 item 1 (A2 with latsim) stopped at the input check
 The registered A2 does not use measured values. Its p95 comes from pareto.py's LatencyModel (h3_calls per-agent latency,
