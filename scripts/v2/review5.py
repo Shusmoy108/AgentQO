@@ -239,6 +239,28 @@ md += ["",
        "where omega = u_a * u_b, it is beta * u_a * u_b^2. If Eq. 3 means 'the fraction of a's time during which b is "
        "busy', that quantity is omega / u_a, and u_b * omega is not it. latsim, which produces the paper's latency "
        "predictions, does not use Eq. 3's product.", ""]
+bq = params.get("beta_quantile")
+md += ["Does latsim use omega = u_small x u_large? No. latsim has no busy fraction and no overlap fraction: at each event "
+       "it multiplies a server's per-token times by 1 + beta for every OTHER server that has a call at that instant (lines "
+       "quoted above). Overlap is therefore resolved in time, not averaged. omega = u_small x u_large appears only in the H4 "
+       "fixed point (h4_fit.simulate), which the A2 latency model (scripts/v2/pareto.py) uses; there the multiplier is "
+       "1 + beta x u_other x omega, with u_other and omega both from the fixed point.", "",
+       "Were the betas fitted with the same formula used in prediction?",
+       f"- latsim betas: {'; '.join(sorted(params['betas']))} grids, quantile {bq}, read from each grid's "
+       "fit_results.json / mps_fit.json, model AgentIconq (fit.py grid_betas):"]
+md += quote("agentqo/latsim/fit.py", r"fr = json\.load\(open\(f\"\{results\}/P5/h4grid|\"shared\": dict\(zip\(names, fr\[f\"AgentIconq_|b = params\[\"betas\"\]\[grid_pair")
+md += ["  That AgentIconq fit (h4_fit.py factor and load_cells, quoted above) regresses latency on 1 + beta x u_other x omega "
+       "with u_other and omega MEASURED per grid level (interval unions over the level's wall time). latsim then applies the "
+       "same beta as 1 + beta x 1[other server busy now]. So the fitted formula (time-averaged u_other x omega) and the "
+       "prediction formula (instantaneous indicator) are NOT the same; latsim's betas are not refitted under its own "
+       "formula. What latsim checked against its own formula is only the choice of quantile (p50 vs p95 fit), scored on "
+       "P5 shared / shared_mps runs:"]
+md += quote("agentqo/latsim/fit.py", r"params\[\"beta_quantile\"\], params\[\"beta_choice_scores\"\]")
+md += [f"  recorded choice: {bq}, scores {params.get('beta_choice_scores')}.",
+       "- A2 betas (configs/v2_interference.yaml, the Qwen 1.5B/7B p95 AgentIconq fit): same functional form as the fit "
+       "(1 + beta x u_other x omega), but in prediction u_other and omega come from the fixed point, with omega = "
+       "u_small x u_large, while the fit used measured omega (the measured intersection of busy intervals, which need not "
+       "equal the product of the busy fractions). Same formula, different estimator of omega.", ""]
 
 (OUT / "REVIEW5_20261219.md").write_text("\n".join(md) + "\n")
 print("\n".join(md))
