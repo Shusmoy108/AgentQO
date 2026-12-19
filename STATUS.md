@@ -22,20 +22,13 @@ and the run configuration are logged in fairness log 93-96 (before launch). Comm
   backup follow automatically (time stamps to follow).
 - The node is still up; nothing else is queued on it.
 
-## OPEN QUESTION 7 (2026-12-19): deployment-cost registration stopped before tagging
-Step 1 (results/v2/deploy/input_checks_20261219.md): the registered baseline outputs do not contain the (plan, problem)
-evaluations each method requested, for 6 of the 7 baselines (CC-Gittins 2 and 3 obj., SCOPE, LLMSelector, APE-k 3 obj.,
-random questions); they record only the count. AgentQO stores its estimates; MALBO evaluates whole plans. Excluding all six
-leaves AgentQO vs MALBO only. Options:
-  (A) Exclude the six by name and register AgentQO vs MALBO (MALBO's estimate = full-eval accuracy).
-  (B) Amend the registration before tagging: baselines' candidates judged by the TRUE eval accuracy of their reported plans
-      (more generous to them than their own estimates); AgentQO keeps its own est. Keeps every comparator.
-  (C) Rerun the six with a logging-only adapter change that writes the evaluated cells, keeping a run only if its reported
-      plans are byte-identical to the registered output. Needs your waiver of "no baseline is rerun"; CPU-capped jobs, many
-      hours; the lease ends Dec 21 17:43 CT.
-Also: (c) latsim stores no throughput or mean; with your rule I will compute the predicted mean with the frozen simulator
-(no refit) after tagging, and say so. SCOPE has 120 empty plan lists at 5-10%: under the registration they fall back to
-all-large. Nothing runs until you answer.
+## Deployment cost (prereg-deploy-v1), 2026-12-19: DONE; question 7 answered (option B + 4 amendments)
+Registered at tag prereg-deploy-v1 (cbf4ceccb); run on the node at bae67c8ac (fairness log 187, 188).
+Report: results/v2/deploy/DEPLOY_20261219.md. Registered result: DEP FAILS against all 7 comparators at 10% and at 5%.
+D2 fails throughout: baselines choose with true accuracy and are 100% feasible; AgentQO is 82.7% (10%) and 73.1% (5%).
+D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every variant (+14-16% primary).
+Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
+latsim overpredicts math throughput by about 28% (separate GPUs).
 
 ## Prompt B milestones
 | milestone | state |
