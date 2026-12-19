@@ -135,13 +135,15 @@ def run(data: Path, method: str, seed: int, emit=None):
                     else (f, 0, 0.0, [], "nothing_within_budget")
         else:
             from experiments.combined_objective.offline_multiobjective_random_search import simulate_multiobjective_random_search
+            lt = rec(table, questions)
             for f in BUDGETS:                           # their budget counts whole configurations (or whole questions)
+                RUN[0] = f"s{seed}_b{f}"                # one run per budget (DEP2 log)
                 E = _cells(P, Q, f)                     # and rounds up: pass the most whole units that fit in E
                 k = E // Q if method == "random_configurations" else E // P
                 if k == 0:
                     yield f, 0, 0.0, [], "nothing_within_budget"
                     continue
-                r = simulate_multiobjective_random_search(models, questions, table, version=method, seed=seed,
+                r = simulate_multiobjective_random_search(models, questions, lt, version=method, seed=seed,
                                                           # (k - 0.5) / n: their ceil(fraction * n) is exactly k (k / n can
                                                           # round to k + 1 in floating point, e.g. 7 / 729 * 729)
                                                           budget_fraction=(k - 0.5) / (P if method == "random_configurations" else Q))

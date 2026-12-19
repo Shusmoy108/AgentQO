@@ -25,7 +25,8 @@ RAW = ROOT / "results/v2/B/raw"
 OBS = {"cc_gittins": {"offline_radial_gittins.py:2170", "offline_radial_gittins.py:3359"},
        "cc_gittins_3d": {"offline_three_objective_gittins.py:186"},
        "ape_k_3d": {"offline_pareto_baselines.py:210"},
-       "random_questions_3d": {"offline_three_objective_random_search.py:85"}}
+       "random_questions_3d": {"offline_three_objective_random_search.py:85"},
+       "random_questions": {"offline_multiobjective_random_search.py:213"}}
 CPU = next((ln.split(":", 1)[1].strip() for ln in open("/proc/cpuinfo") if ln.startswith("model name")), "")
 COMMIT = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
@@ -61,7 +62,7 @@ def log_check(m, out: Path, evp: Path):
         if r["method"].endswith("[ref_free]"):
             continue
         seed, b = r["seed"], r["budget"]
-        if m == "ape_k_3d":
+        if m in ("ape_k_3d", "random_questions"):
             lab = f"s{seed}_b{b}"
         elif m == "agentqo":
             lab = f"s{seed}_b{b}"

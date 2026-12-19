@@ -32,6 +32,7 @@ spec.loader.exec_module(rb)
 
 SETTINGS = ["hotpot_iso_q15_7", "hotpot_q15_7", "math_granite", "math_phi", "math_q15_7", "math_q3_14"]
 METHODS = {"agentopt:cc_gittins", "agentopt:cc_gittins_3d", "agentopt:ape_k_3d", "agentopt:random_questions_3d",
+           "agentopt:random_questions",            # deploy-v1's comparator (fairness log 202)
            "malbo:botorch_qlogehvi", "scope:SCOPEOptimizer", "llmselector:official_no_diagnoser"}
 OUT = ROOT / "results/v2/deploy2"
 HOLD = rb.WORK / "governor_hold"
@@ -65,6 +66,7 @@ def main():
     ap.add_argument("setting", nargs="?")
     ap.add_argument("--jobs", type=int, default=48)
     ap.add_argument("--out")
+    ap.add_argument("--only", nargs="+", help="only these family:method (default all DEP2 methods)")
     a = ap.parse_args()
     if a.mode == "agentqo-one":
         return agentqo_one(a.setting, Path(a.out))
@@ -77,9 +79,13 @@ def main():
             base = OUT / "unit" / tag
             todo += baseline_jobs(base, [UNIT_SETTING], on, seeds={"s0"}) + agentqo_jobs(base, [UNIT_SETTING], on)
         base_root = OUT / "unit"
+        if a.only:
+            todo = [j for j in todo if f"{j[0]}:{j[1]}" in a.only]
     else:
         base = OUT / "reruns"
         todo = agentqo_jobs(base, SETTINGS, True) + baseline_jobs(base, SETTINGS, True)
+        if a.only:
+            todo = [j for j in todo if f"{j[0]}:{j[1]}" in a.only]
         base_root = base
     base_root.mkdir(parents=True, exist_ok=True)
     jl = base_root / "_jobs.csv"
