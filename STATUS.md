@@ -3,19 +3,18 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Running now (updated 2026-12-18 09:10 CT)
-- PI decision on N1-N3 logged (fairness log 174). N2 replaced by HB4 in the paper. N1 and N3 computed on the node
-  (scripts/v2/n1_n3.py, 776cdaff3; results/v2/n1_n3/):
-  N1: 16 of 17 settings (v2 and the paper: 15 of 17), only hotpot_iso_q15_7 has no qualifying plan; extra-cost share
-  median 36.5% (v2 about 35%), range 10.8-52.7% (v2 5-53%).
-  N3: helps 20.5-36.5% (paper 20-37%), HotpotQA aggregator 16.5%; hurts 0.5-5.5%. Same as v2.
-- Dec 18b package audited (results/v2/B/paper_audit_20261218b.md): every changed line matches its node source; M1-M11, N2,
-  N4 and F1 are closed. Dec 18c package (intro 16 of 17; limits 20.5-36.5% helps, 0.5-4.25% hurts): NO OPEN NUMBER.
-- NODE NO LONGER NEEDED (2026-12-18 13:30 CT). Final replace sync 10:41 (7 files, sha ok); coverage fix 10:46 (702
-  node-only files copied; 2,466 job-log conflicts: node log in place, Mac log in superseded/mac_registered/; 13,616 files
-  sha256-verified); recheck: 0 of 104,944 node files missing on the Mac. Final backup VERIFIED 13:30:04:
-  /Volumes/Shusmoy/AgentQO/baselines_backup_20261218T104649, 55,746 files, manifest covers every file. The lease can end.
-- Lease ends Dec 21 17:43 CT (fairness log 145).
+## Running now (updated 2026-12-19 00:40 CT)
+- Review fixes (PI decision 2026-12-19) DONE on the node, fairness log 177-182; report results/v2/review/REVIEW_20261219.md:
+  1. W1: the joint front differs from the separate-GPU front in 6 of 6 settings (separate-only keeps 73-89% of the joint
+     HV). FLAG: the token-pricing check has one shared pair on the front in 6 of 6 settings (expected none), always a
+     single-model plan (all_small; also all_large on math_granite) whose shared and separate repeats overlap; no
+     two-model plan has a shared pair on the token-priced front.
+  2. W5: empirical Bernstein m 23,198-79,196 (116-631x the halves of 89-200; 8-29% of Hoeffding's 244k-319k).
+  3. W7: 16.98 H100 GPU-hours of measurement for latsim's inputs, 2.15-6.22 per pair.
+  4. LLMSelector: confirmed; share 58% -> 82%, accuracy 0.640 -> 0.731, HV 0.496 -> 0.370 from 1% to 30%.
+  5. W4: Atlas p95 within 10% 6.2%, within 20% 17.6%, MAPE 36.5% (latsim 70.8% / 92.5% / 7.9%).
+- Sync (sha256) and verified backup: running (time stamp to follow).
+- The node is still up; nothing else is queued on it.
 
 ## Prompt B milestones
 | milestone | state |
