@@ -30,6 +30,16 @@ D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every vari
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
 latsim overpredicts math throughput by about 28% (separate GPUs).
 
+## OPEN QUESTION 8 (2026-12-19): review 3 item 1 (A2 with latsim) stopped at the input check
+The registered A2 does not use measured values. Its p95 comes from pareto.py's LatencyModel (h3_calls per-agent latency,
+v2_interference.yaml betas, K=16), and its GPU cost from P5 token-rate estimates (estimated_rates, some fallback_latency).
+It also includes shared_mps. Measured X1 values at K=16 exist for 6 of the 10 settings, separate and shared only (no
+shared_mps anywhere). Scoring the choices on measured values therefore cannot cover A2's candidate set. Options:
+  (A) Run it on the 6 X1 settings, separate and shared only, A2 code otherwise unchanged (choose on latsim, score on X1).
+  (B) Choose on latsim and score on A2's own latency and cost model, all 10 settings and all 3 placements (no measured scoring).
+  (C) Drop item 1.
+Confirmed meanwhile: in the existing A2 (gpus=needed) the minimum gap is 0.0 in all 10 settings, so joint is never worse.
+
 ## Prompt B milestones
 | milestone | state |
 |---|---|
