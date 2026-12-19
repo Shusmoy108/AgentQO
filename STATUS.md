@@ -30,6 +30,14 @@ D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every vari
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
 The registered K / mean throughput conversion overstates math throughput by about 28% (separate GPUs); not latsim's latency (fairness log 193).
 
+## OPEN QUESTION 9 (2026-12-19): two optional descriptive checks for review round 4 (nothing runs until answered)
+Both would be node only, from existing outputs (review3_item1A_pairs.csv and X1 run files), post hoc, no registered number changes.
+  (a) Item 3: throughput error with latsim counting completions (N / simulated makespan, already in section 1A) instead of the
+      registered K / mean: median pred/meas per setting and placement, next to the registered S6 numbers.
+  (b) Item 2, winner's curse on latency: predicted/measured p95 of the pairs each rule CHOSE vs of all pairs, per setting.
+      Supports the sentence only if the chosen pairs are underestimated more than the pool.
+  Options: run both / run (a) only / run (b) only / neither (text only, future work).
+
 ## Question 8 (2026-12-19), ANSWERED: option A (fairness log 192); results in REVIEW3_20261219.md section 1A
 Review 3 item 1 (A2 with latsim) had stopped at the input check:
 The registered A2 does not use measured values. Its p95 comes from pareto.py's LatencyModel (h3_calls per-agent latency,
