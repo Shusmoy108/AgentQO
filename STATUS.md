@@ -30,7 +30,8 @@ D1 holds only against MALBO (-8.2%). SCOPE is cheaper than AgentQO in every vari
 Not tested: S1 (equal information) DEP holds against 4 of 7; S4 (safe mode) DEP holds against 6 of 7 (all but SCOPE).
 The registered K / mean throughput conversion overstates math throughput by about 28% (separate GPUs); not latsim's latency (fairness log 193).
 
-## OPEN QUESTION 9 (2026-12-19): two optional descriptive checks for review round 4 (nothing runs until answered)
+## Question 9 (2026-12-19), ANSWERED: run (a) and (b) (fairness log 197-199); results in results/v2/review/REVIEW4_20261219.md
+PI note: the paper uses the gpus="needed" A2 maxima (34, 38); 16 and 36 are reserved-mode values. Flag settled.
 Both would be node only, from existing outputs (review3_item1A_pairs.csv and X1 run files), post hoc, no registered number changes.
   (a) Item 3: throughput error with latsim counting completions (N / simulated makespan, already in section 1A) instead of the
       registered K / mean: median pred/meas per setting and placement, next to the registered S6 numbers.
