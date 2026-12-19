@@ -33,6 +33,7 @@ sys.modules[_stub.__name__] = _stub
 
 from src.benchmarks.BaseBenchmark import BaseBenchmark  # noqa: E402
 from src.cli import batch_experiments as be  # noqa: E402
+from agentqo.baselines import evallog  # noqa: E402  (logging only, when AGENTQO_EVAL_LOG is set: fairness log 200)
 
 BUDGETS = (0.01, 0.05, 0.10, 0.30)
 EPS = (0.01, 0.02, 0.05)
@@ -113,6 +114,11 @@ def run(data: Path, name: str, seed: int, eps: float):
             stop = f"natural: {e}"
     finally:
         os.chdir(cwd)
+    # DEP2 log, in the order cells are charged below: the reference's cells, then every history record
+    for r, q in bench.calls[:n_ref]:
+        evallog.add(f"s{seed}_e{eps}", bench.plans[r], q, "scope:reference")
+    for h in opt.history:
+        evallog.add(f"s{seed}_e{eps}", bench.plans[bench.row_of(h.config)], int(h.query), "scope:history")
     # charged cells (and their USD) after each history record; the reference's cells come first
     cost = bench.agent_cost.sum(2)
     ref_cells = set(bench.calls[:n_ref])
@@ -166,6 +172,7 @@ def main():
                     w.writerow(["scope:" + name, setting, seed, b, eps, used, repr(float(usd)),
                                 ";".join(bench.plans[r] for r in rows), stop])   # every recommendation, in order
                     fh.flush()
+    evallog.write()
 
 
 if __name__ == "__main__":

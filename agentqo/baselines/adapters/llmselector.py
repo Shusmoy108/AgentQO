@@ -22,6 +22,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "third_party" / "LLMSELECTOR" / "llmselector"))
 from llmselector.compoundai.optimizer import OptimizerLLMDiagnoser  # noqa: E402
+from agentqo.baselines import evallog  # noqa: E402  (logging only, when AGENTQO_EVAL_LOG is set: fairness log 200)
 
 BUDGETS = (0.01, 0.05, 0.10, 0.30)
 
@@ -75,6 +76,8 @@ def run(data: Path, seed: int):
     rows = [sys_.row[tuple(a)] for a in trace]
     cells = [0] + marks
     order = sorted(sys_.seen, key=sys_.seen.get)
+    for r, q in order:                          # DEP2 log: distinct cells in the order of their first evaluation
+        evallog.add(f"s{seed}", sys_.plans[r], q, "llmselector:generate")
 
     def usd(n):
         return float(sum(sys_.cost[c] for c in order[:n]))
@@ -101,6 +104,7 @@ def main():
             for b, n, usd, r, stop in run(a.data, seed):
                 w.writerow(["llmselector:official_no_diagnoser", meta["setting"], seed, b, "", n, repr(usd), plans[r], stop])
                 fh.flush()
+    evallog.write()
 
 
 if __name__ == "__main__":

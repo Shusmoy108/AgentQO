@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "third_party" / "agentopt"))
+from agentqo.baselines import evallog  # noqa: E402  (logging only, when AGENTQO_EVAL_LOG is set: fairness log 200)
 
 BUDGETS = (0.01, 0.05, 0.10, 0.30)
 PARETO = {"ege_sh": "ege_sh", "ege_sr": "ege_sr", "ape_k": "ape_k", "qnehvi": "qnehvi"}
@@ -82,10 +83,27 @@ def run(data: Path, method: str, seed: int, emit=None):
     models, questions, table = load_scope(str(data))
     P, Q = len(models), len(questions)
     tmp = Path(tempfile.mkdtemp(prefix="agentopt_"))
+    # DEP2 logging (fairness log 200): only when AGENTQO_EVAL_LOG is set, their lookup table is handed over as the same
+    # dict whose rows record each read (file:line of the read); their code and every value they read are unchanged.
+    plans = json.loads((data / "metadata.json").read_text())["plans"]
+    RUN = [f"s{seed}"]
+
+    def rec(t, qs):
+        return evallog.recording_table(t, qs, plans.__getitem__, RUN) if evallog.enabled() else t
+
+    def rec_loader(mod):
+        if evallog.enabled():
+            orig = mod.load_three_objective_benchmark
+
+            def load(b):
+                m3, q3, t3, h3 = orig(b)
+                return m3, q3, rec(t3, q3), h3
+            mod.load_three_objective_benchmark = load
     if method in ("cc_gittins", "cc_gittins_3d"):
         if method == "cc_gittins":
             from experiments.combined_objective import run_two_direction_ablation as R
-            R.load_benchmark = lambda _b: (models, questions, table, {})
+            lt = rec(table, questions)
+            R.load_benchmark = lambda _b: (models, questions, lt, {})
             pts = R.run_one(data.name, "exact_axes", seed=seed, outdir=tmp, observation_budget_fraction=1.0)["run"]["points"]
             key, usd, stop = "evaluations", "cost_usd", "gittins"
         else:
@@ -97,6 +115,7 @@ def run(data: Path, method: str, seed: int, emit=None):
             assert not rel.startswith(".."), rel
             if emit is not None:
                 _secondary_trace(P, Q, emit)
+            rec_loader(R3)
             pts = R3.run_one(rel, seed=seed, outdir=tmp, observation_budget_fraction=1.0)["run"]["points"]
             key, usd, stop = "total_evaluations", "cumulative_search_cost_usd", "gittins"
         for f in BUDGETS:
@@ -108,6 +127,7 @@ def run(data: Path, method: str, seed: int, emit=None):
             from experiments.combined_objective.offline_three_objective_random_search import simulate_three_objective_random_search
             from experiments.combined_objective.three_objective_metrics import load_three_objective_benchmark
             m3, q3, t3, _ = load_three_objective_benchmark(str(data))
+            t3 = rec(t3, q3)
             pts = simulate_three_objective_random_search(m3, q3, t3, version=method[:-3], seed=seed)["points"]
             for f in BUDGETS:
                 p = _last_within(pts, _cells(P, Q, f), "total_evaluations")
@@ -143,7 +163,9 @@ def run(data: Path, method: str, seed: int, emit=None):
             yield f, r.total_evaluations, r.total_search_cost_usd, list(r.selected_arm_indices), r.stop_reason
     elif method in [m + "_3d" for m in PARETO]:
         from experiments.combined_objective import run_three_objective_pareto_baselines as R3
+        rec_loader(R3)
         for f in BUDGETS:                               # defaults of run_three_objective_pareto_baselines.main
+            RUN[0] = f"s{seed}_b{f}"                    # one run per budget
             pts = R3.run_one(data, method=PARETO[method[:-3]], seed=seed, outdir=tmp / str(f), observation_budget_fraction=f)["run"]["points"]
             p = pts[-1]
             assert p["total_evaluations"] <= _cells(P, Q, f)
@@ -186,6 +208,7 @@ def main():
             for b, n, usd, arms, stop in run(a.data, a.method, seed, emit if tw else None):
                 w.writerow(row(seed, b, n, usd, arms, stop))
                 fh.flush()
+    evallog.write()
 
 
 if __name__ == "__main__":

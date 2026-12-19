@@ -29,6 +29,7 @@ MALBO = ROOT / "third_party" / "MALBO"
 sys.path.insert(0, str(MALBO))
 from botorch_optimization import BoTorchOptimizer  # noqa: E402
 from data_processor_v2 import find_closest_llm_index, load_llm_data  # noqa: E402
+from agentqo.baselines import evallog  # noqa: E402  (logging only, when AGENTQO_EVAL_LOG is set: fairness log 200)
 
 BUDGETS = (0.01, 0.05, 0.10, 0.30)
 CFG = yaml.safe_load((MALBO / "config.yaml").read_text())["optimization"]
@@ -69,6 +70,9 @@ def run(data: Path, seed: int):
     ref = torch.tensor([-0.1, -1.1 * ev.usd.max()], dtype=torch.double)
     opt = BoTorchOptimizer(ev, bounds=bounds, ref_point=ref, output_dir=None, seed=seed, initial_design="balanced")
     opt.optimize(n_initial=CFG["n_initial"], n_iterations=CFG["n_iterations"], q=CFG["batch_size"])
+    for r in ev.evaluated:                      # DEP2 log: each evaluated plan is scored on every eval problem
+        for q in range(ev.Q):
+            evallog.add(f"s{seed}", ev.plans[r], q, "malbo:evaluate_agent_system")
 
     def answer(k):                              # first k evaluations: distinct cells, USD, observed Pareto set
         rows = list(dict.fromkeys(ev.evaluated[:k]))
@@ -101,6 +105,7 @@ def main():
             for b, n, usd, rows, stop in run(a.data, seed):
                 w.writerow(["malbo:botorch_qlogehvi", meta["setting"], seed, b, "", n, repr(usd), ";".join(plans[r] for r in rows), stop])
                 fh.flush()
+    evallog.write()
 
 
 if __name__ == "__main__":

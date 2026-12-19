@@ -17,6 +17,7 @@ from typing import Dict, List, Optional
 import numpy as np
 import yaml
 
+from agentqo.baselines import evallog
 from agentqo.baselines.tables import ROOT, Table
 from agentqo.search.ground_truth import pareto_mask
 from agentqo.search.methods import HP, nsga2, pick
@@ -38,6 +39,9 @@ class Evaluator:
             raise RuntimeError("budget exceeded")
         self.seen[row, new] = True
         self.left -= len(new)
+        if evallog.enabled():                   # DEP2 log (fairness log 200); nothing when AGENTQO_EVAL_LOG is unset
+            for c in new:
+                evallog.add(evallog.LABEL[0], self._t.plans[row], c, "agentqo:Evaluator.run")
 
     def observed(self, row: int):
         m = self.seen[row]
