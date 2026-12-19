@@ -198,10 +198,12 @@ md += table(gp)
 x3 = []
 for s in X1S:
     fr = []
-    for pl in PL:
-        for f in sorted((ROOT / "results/v2/X1" / s / pl).glob("run_*_r*.csv")):
+    for pl in PL:   # run folders as listed in X1_coverage.csv (shared runs of three settings are in X1_vmB)
+        d = (ROOT / "results/v2" / cov[(cov.setting == s) & (cov.placement == pl)].summary.iloc[0]).parent
+        for f in sorted(d.glob("run_*_r*.csv")):
             fr.append(pd.read_csv(f, usecols=["plan", "placement", "repeat", "task_id", "correct"]))
     x = pd.concat(fr)
+    assert set(x.placement) == set(PL), (s, set(x.placement))
     w = x.pivot_table(index=["plan", "task_id", "repeat"], columns="placement", values="correct", aggfunc="first").dropna()
     cross = float((w["separate"] != w["shared"]).mean())
     within = {}
@@ -217,7 +219,9 @@ x3.to_csv(OUT / "review5_item3_placement_correctness.csv", index=False)
 md += ["## 3. Accuracy under both placements (minor 2)", "",
        "X1 recorded correctness per (plan, problem, repeat) (run_<plan>_r<rep>.csv, column correct). Share of outcomes "
        "that differ between the separate and shared runs of the same plan, problem and repeat index, beside the "
-       "run-to-run flip rate between the two repeats within one placement (same X1 runs):", ""]
+       "run-to-run flip rate between the two repeats within one placement (same X1 runs). For math_granite, math_phi "
+       "and math_q3_14 the shared runs were measured on a second VM (X1_vmB), so separate vs shared there also differs "
+       "by machine:", ""]
 md += table(x3)
 
 # ======================================================================= 4. equation 3 definitions
