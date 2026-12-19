@@ -80,15 +80,15 @@ for s, d in pairs.groupby("setting"):
     gs = g[g.setting == s]
     if not set(gs.seq) <= seq_pool or not set(gs.joint) <= set(r):
         sys.exit(f"STOP: {s}: a section-1A choice is not in the rebuilt candidate pool")
-    for rule, pool in (("joint", set(r)), ("sequential", seq_pool)):
-        ch = sorted(set(gs[rule]))
-        cr, pr_, cell = np.array([r[x] for x in ch]), np.array([r[x] for x in pool]), np.array([r[x] for x in gs[rule]])
+    for rule, col, pool in (("joint", "joint", set(r)), ("sequential", "seq", seq_pool)):
+        ch = sorted(set(gs[col]))
+        cr, pr_, cell = np.array([r[x] for x in ch]), np.array([r[x] for x in pool]), np.array([r[x] for x in gs[col]])
         rows.append({"setting": s, "rule": rule, "limits": len(gs), "chosen pairs": len(ch),
                      "chosen: median pred/meas p95": np.median(cr), "pool size": len(pool),
                      "pool: median pred/meas p95": np.median(pr_),
                      "chosen: share underestimated >10%": (cr < 0.9).mean(), "pool: share underestimated >10%": (pr_ < 0.9).mean(),
                      "per limit: median pred/meas p95": np.median(cell), "per limit: share underestimated >10%": (cell < 0.9).mean()})
-        chosen_rows += [{"setting": s, "rule": rule, "pair": x, "pred_over_meas_p95": r[x], "limits_chosen": int((gs[rule] == x).sum())}
+        chosen_rows += [{"setting": s, "rule": rule, "pair": x, "pred_over_meas_p95": r[x], "limits_chosen": int((gs[col] == x).sum())}
                         for x in ch]
 tb = pd.DataFrame(rows)
 tb.to_csv(OUT / "review4_b_summary.csv", index=False)
