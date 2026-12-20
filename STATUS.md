@@ -343,6 +343,12 @@ A BACKUP WARNING line appears here if no complete verified backup exists for 24 
   only in older snapshots, own checksum list, 163/163 OK). SSK free 3.8 GB. No other snapshot deleted; waiting for the PI.
   Audit tables: third_party/.work/transfer/ssd_audit_20261220/.
 
+- SSK Phase 2 done (2026-12-20, fairness log 213): deleted the 34 older snapshots; kept baselines_backup_20261219T170731
+  (61,682/61,682 OK, _snapshot_extras 163/163 OK) and baselines_backup_20261219T101925 (rollback, 58,280/58,280 OK). SSK free
+  296 GB. Found: the lease response tables (results/v2/X*, P0-P5, P6_X, FINAL_early; 53,695 files on the Mac) are NOT in
+  backup.sh's list; 53,684 of them are on the SSK only inside AgentQO_results / AgentQO_Result_lease_AS_IS, 11 files (0.14 GB)
+  are on the Mac only. No analysis reads the SQLite generation caches (only the GPU generation runners do). Waiting for the PI.
+
 ## Waiting for the PI
 - Nothing now. Entry 140 decided: option (b) (fairness log 142); ege_sr_3d rule (143); extended Mac vs node check (144).
 
