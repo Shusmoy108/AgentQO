@@ -53,6 +53,7 @@ while read -r h f; do
       elif [ "$(shasum -a 256 "$f" | cut -d' ' -f1)" != "$h" ]; then aside "$f" "(differs)"; echo "$f" >> "$T/copy.list"; fi;;
   esac
 done < "$T/node.sha256"
+$SSH "$N" "cd AgentQO && tr '\\n' '\\0' | xargs -0 -r stat -c %s" < "$T/copy.list" | python3 scripts/baselines/space_guard.py . --sizes "sync $T" || exit 1   # fairness log 212
 rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
 snap_ok=yes; : > "$T/snap_verify.txt"
 while read -r h f; do   # third_party/.work/sync_snap/<raw|exploratory_cap4h>/_jobs*.csv -> results/v2/B/<...>/

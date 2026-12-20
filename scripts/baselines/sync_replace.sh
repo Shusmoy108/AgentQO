@@ -33,6 +33,7 @@ while read -r h f; do
   fi
   echo "$f" >> "$T/copy.list"
 done < "$T/node.sha256"
+$SSH "$N" "cd AgentQO && tr '\\n' '\\0' | xargs -0 -r stat -c %s" < "$T/copy.list" | python3 scripts/baselines/space_guard.py . --sizes "sync $T" || exit 1   # fairness log 212
 rsync -a --files-from="$T/copy.list" -e "$SSH" "$N:AgentQO/" .
 awk 'NR==FNR{w[$0]; next} ($2 in w){print $1"  "$2}' "$T/copy.list" "$T/node.sha256" > "$T/copied.sha256"
 ok=yes; [ -s "$T/copied.sha256" ] && { shasum -a 256 -c "$T/copied.sha256" > "$T/verify.txt" || ok=NO; }

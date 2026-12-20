@@ -6,6 +6,7 @@ cd /Users/shusmoychowdhury/AgentQO
 # never write into /Volumes on the boot disk when the drive is not mounted
 mount | grep -q " on /Volumes/Shusmoy " || { echo "$(date +%T) SKIPPED: /Volumes/Shusmoy is not mounted"; exit 1; }
 TS=$(date +%Y%m%dT%H%M%S); B=/Volumes/Shusmoy/AgentQO/baselines_backup_$TS
+bash scripts/baselines/backup_sources.sh | python3 scripts/baselines/space_guard.py /Volumes/Shusmoy --paths "backup $TS" || exit 1   # fairness log 212
 mkdir -p "$B/third_party/.work" "$B/results/v2"
 cp -RX third_party/.work/raw_parts "$B/third_party/.work/"; cp -X third_party/.work/run_baselines.log "$B/third_party/.work/"
 cp -RX third_party/.repro "$B/third_party/"; cp -RX results/v2/B "$B/results/v2/"
