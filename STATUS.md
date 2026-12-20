@@ -335,6 +335,14 @@ identical (entry 100)."
 At each sync, only if the Mac has > 30% free memory and normal pressure; otherwise skipped, logged, retried next sync.
 A BACKUP WARNING line appears here if no complete verified backup exists for 24 h. Last verified: 2026-12-19 09:07 Mac time, baselines_backup_20261219T060514 (56,720 files; manifest covers every file). Coverage gap fixed (fairness log 194): backups before it lacked results/v2/review, P6, n1_n3, deploy, interaction; this one has them (42/911/3/13/3 files, equal to the Mac). It holds the corrected DEPLOY text under superseded/mac_registered only (fairness log 195); the next backup has it at its path.
 
+- SSK FULL, Phase 1 done (2026-12-20, fairness log 212): deleted only baselines_backup_20261212T201139_INCOMPLETE_not_verified
+  (all 6,338 files in 20261219T170731 by content); space guard in backup.sh, backup_topup.sh and both syncs (stop below 2x the
+  bytes to copy, counting 128 KB blocks and ._ files; commit bc2b7dfd8). baselines_backup_20261219T170731 REPAIRED AND VERIFIED:
+  the 36 deploy2 reruns evals.csv files zero-filled by the full drive rewritten from the Mac (Mac = node sha256); full shasum -c
+  61,682/61,682 OK; the 3,410 second-sync files 3,410/3,410 equal to the node; plus _snapshot_extras/ (163 file copies found
+  only in older snapshots, own checksum list, 163/163 OK). SSK free 3.8 GB. No other snapshot deleted; waiting for the PI.
+  Audit tables: third_party/.work/transfer/ssd_audit_20261220/.
+
 ## Waiting for the PI
 - Nothing now. Entry 140 decided: option (b) (fairness log 142); ege_sr_3d rule (143); extended Mac vs node check (144).
 
