@@ -88,7 +88,7 @@ def with_pairs(t: Table, budget: int, seed: int, rule: str, oracle=None, g=None)
                 ps = sorted(oracle, key=lambda p: (-abs(oracle[p]), p))[:3]
             else:
                 raise ValueError(rule)
-            box["pairs"] = [p for p in ps if p[0][0] != p[1][0]]
+            box["pairs"] = [tuple(sorted(p)) for p in ps if p[0][0] != p[1][0]]       # workflow order, as in interactions()
             return ps
 
         def spy(card, f, rng_, gens, *a, **k):

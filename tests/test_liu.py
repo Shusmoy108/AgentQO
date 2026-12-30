@@ -229,6 +229,8 @@ def test_pair_rules_and_frozen_equivalence():
     o = AV.with_pairs(t, budget, 0, "oracle", I)["pairs"]
     assert min(abs(I[p]) for p in o) >= max(abs(v) for p, v in I.items() if p not in o)
     assert len(set(AV.with_pairs(t, budget, 0, "random")["pairs"])) == 3 and AM.combinations is itertools.combinations
+    for s in range(20):                                                       # recorded pairs are keys of I, whatever order AgentQO lists them in
+        assert set(AV.with_pairs(t, budget, s, "frozen")["pairs"]) <= set(I)
     x = (0, 1), (1, 1)
     acc = lambda *u: t.acc[t.row([1 if i in u else 0 for i in range(4)])]  # noqa: E731
     assert I[x] == pytest.approx(acc(0, 1) - acc(0) - acc(1) + acc())
