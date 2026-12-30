@@ -10,3 +10,5 @@
 - 2026-12-29: E2 pushed (ba6098990).
 - 2026-12-29: E3, E4, E6, E7 done; E3's enumeration rule MET; E4 passes 2 of 9 at 3 points (c7b50218d).
 - 2026-12-29: E5 rerun after a logged pair-order error (fairness log 221), first output in superseded/E5_first.
+- 2026-12-29: E3-E7 pushed (3435009f3).
+- 2026-12-29: D1-D5 done on the node, copied back and verified; D2's safe-mode row equals the paper (5.05 [4.24, 5.90]).
