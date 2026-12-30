@@ -5,7 +5,8 @@
 # Every copied file is verified against the node's sha256. Run on the Mac after sync_from_node.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
+# old node: cc@129.114.109.226 (lease ended Dec 21)
+N=${NODE:-cc@129.114.109.73}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
 T=third_party/.work/transfer/replace_$(date +%Y%m%dT%H%M%S); mkdir -p "$T"
 TREES="results/split_confirmation results/search/s4b results/v2/B/node_inputs results/v2/B/provenance results/v2/B/node_rerun
  results/v2/B/compute results/v2/B/metrics results/v2/B/hb results/v2/B/figures results/v2/B/summary.md results/v2/B/sensitivity_literal_cap

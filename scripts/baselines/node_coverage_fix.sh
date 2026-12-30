@@ -4,7 +4,8 @@
 # Usage: node_coverage_fix.sh MISSING_LIST   (paths relative to the repo, one per line, none present on the Mac)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
+# old node: cc@129.114.109.226 (lease ended Dec 21)
+N=${NODE:-cc@129.114.109.73}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
 T=third_party/.work/transfer/coverage_$(date +%Y%m%dT%H%M%S); mkdir -p "$T"; : > "$T/moved.txt"
 aside() {
   local d=third_party/.work/superseded/mac_registered/${1#third_party/.work/}

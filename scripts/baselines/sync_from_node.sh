@@ -12,7 +12,8 @@
 # Every copied file is checked with shasum -a 256 -c against a manifest made on the node.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-N=${NODE:-cc@129.114.109.226}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
+# old node: cc@129.114.109.226 (lease ended Dec 21)
+N=${NODE:-cc@129.114.109.73}; SSH="ssh -4 -i $HOME/.ssh/agentqo-user.pem"
 T=third_party/.work/transfer/sync_$(date +%Y%m%dT%H%M%S); mkdir -p "$T" third_party/.work/node_logs
 # audit of output files against their job logs before copying (fairness log 108): files that do not count -> quarantine
 $SSH -n "$N" 'cd AgentQO && python3 scripts/baselines/audit_outputs.py --apply' > "$T/audit.txt" 2>&1 || echo "AUDIT FAILED (see $T/audit.txt)"
