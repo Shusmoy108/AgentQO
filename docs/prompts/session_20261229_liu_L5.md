@@ -1,0 +1,8 @@
+One registered evaluation-only test (L5), no method changes. Same rules as before: node only, branch baselines-icml, never main, never force-push, no AI attribution, nothing registered or frozen modified, new outputs in results/v2/liu3/. Save this prompt verbatim to docs/prompts/session_20261229_liu_L5.md and commit it first.
+
+Registration (prereg/liu_L5_v1.md, tag prereg-liu-L5-v1, push before any result):
+Disclosure: proposed after L3 showed AQ-L beats frozen AgentQO on three-objective hypervolume; no comparison of AQ-L with baselines on this metric has been computed or looked at. AQ-L is unchanged from prereg-liu-v1.
+L5: On the 6 settings with both placements measured, 20 seeds, budgets 5% and 10% (primary 10%), compare AQ-L's returned pairs with each comparator's returned plans placed by joint selection with latsim-B (every plan scored under both placements, non-dominated pairs on estimated accuracy, predicted GPU cost, predicted p95 kept). Comparators: the 9 DEP2 comparators, plus EGE-SR 3 obj., EGE-SH 3 obj. and CoPSI. Metric: three-objective hypervolume ratio against the exhaustive front (true accuracy, measured GPU cost with gpus "needed", measured p95; registered reference point). L5 holds against comparator B if the paired difference AQ-L minus B over (setting, seed) has a 95% cluster-bootstrap lower bound above 0 at 10%. Report every comparator's verdict; no overall claim unless it holds against all.
+Reported, not tested: 5% budget; per setting; leave-one-setting-out; front pairs recovered; evaluations used.
+
+Then run, verify, write results/v2/liu3/L5_<date>.md (verdict table first), push, add liu3 to sync and backup lists, copy back with sha256, and report the verdict table and final commit hash. Then stop.
