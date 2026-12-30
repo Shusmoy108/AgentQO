@@ -3,6 +3,12 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
+## Round 2 for Dr. Liu's review (prereg-liu2-v1), 2026-12-29: DONE, nothing running, waiting for the PI
+- Report: results/v2/liu2/LIU2_20261229.md. Fairness log 224-228. The lease and instance were left in place.
+- L4 HOLDS (latsim-C 58.1% within 10%, latsim-B 47.6%). DEP4 holds against 2 of 9: no overall claim; AQ-R is worse than AQ-U.
+- R3 (reported): AQ-R's rule fails on new problems in 31% of runs at 3 points, the safe mode at the same tolerance in 14%.
+- For the PI: 9 further changes the paper needs are listed in the report. This was the last design iteration on these tables.
+
 ## Experiments for Dr. Liu's review (prereg-liu-v1), 2026-12-29: DONE, nothing running, waiting for the PI
 - Report: results/v2/liu/LIU_20261229.md. Fairness log 218-223. Node c06-14 is idle; the lease and instance were left in place.
 - L1 HOLDS, L2 HOLDS, L3 HOLDS. DEP3 holds against 3 of 9: no overall claim. E4: 2 of 9 settings pass at 3 points.

@@ -22,7 +22,7 @@ $SSH "$N" 'cd AgentQO && { find third_party/.work/raw_parts third_party/.work/ra
     results/v2/B/raw/ref_all_large results/v2/B/node_rerun third_party/.work/superseded/mac_registered \
     -type f -name "*.csv" 2>/dev/null; find third_party/.repro_node/scope third_party/.repro_node/scope_cfg -name "*.recommendations.json" 2>/dev/null;
     find results/split_confirmation/exploratory/baseline_cells -name "*.json" 2>/dev/null;
-    find results/v2/liu -mindepth 2 -type f 2>/dev/null; } | sort |
+    find results/v2/liu results/v2/liu2 -mindepth 2 -type f 2>/dev/null; } | sort |
     xargs -d "\n" sha256sum' > "$T/node.sha256"
 # job logs grow while jobs run: snapshot them AFTER the manifest (so every listed file has its row), copy the snapshot
 $SSH -n "$N" 'cd AgentQO && S=third_party/.work/sync_snap && mkdir -p $S/raw $S/exploratory_cap4h &&

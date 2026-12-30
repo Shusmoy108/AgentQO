@@ -9,3 +9,5 @@
 - 2026-12-29: R2 done at aeeeda7bb, copied back and verified: DEP4 holds against 2 of 9 comparators, no overall claim; AQ-R is worse than AQ-U.
 - 2026-12-29: R2 pushed (672fd9911).
 - 2026-12-29: R3 done at aeeeda7bb, copied back and verified: AQ-R's rule fails in 31% of runs at 3 points; safe mode at the same tolerance 14%.
+- 2026-12-29: R3 pushed (e419d6938).
+- 2026-12-29: final report LIU2_20261229.md, provenance 48-50, STATUS, sync and backup lists; 26 of 26 files verified. Nothing running.
