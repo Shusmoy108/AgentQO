@@ -9,7 +9,9 @@ import functools
 import heapq
 import json
 import math
+import multiprocessing
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -62,17 +64,35 @@ def truth(ns: Dict, pred: Dict[tuple, tuple]) -> Dict:
     return TR
 
 
+_NS: Dict = {}
+
+
+def _fork(ns: Dict, fn: Callable, jobs: list) -> list:
+    """[fn(job)] in job order, one forked process per job; `ns` (functions made by exec, not picklable) is inherited."""
+    _NS["ns"] = ns
+    with ProcessPoolExecutor(min(20, len(jobs)), mp_context=multiprocessing.get_context("fork")) as ex:
+        return list(ex.map(fn, jobs))
+
+
+def _baseline(name: str) -> list:
+    ns, dep = _NS["ns"], []
+    fam, m = ns["COMPARATORS"][name]
+    x = ns["rerun_rows"](fam, m)
+    fn = lambda r: ns["estimates"](fam, m, r)  # noqa: E731
+    if name != "SCOPE":
+        return ns["run_method"]("primary", name, fam, m, x, "pred", fn)
+    for e, g in x.groupby("eps"):
+        dep += ns["run_method"]("primary", f"SCOPE eps{float(e):g}", fam, m, g, "pred", fn)
+    return dep
+
+
+def _compare(job: tuple) -> dict:
+    return _NS["ns"]["compare"]("primary", *job, _NS["sub"])
+
+
 def baselines(ns: Dict) -> pd.DataFrame:
     """Every comparator's deployments from its logged DEP2 evaluations, plus SCOPE at its best epsilon (after the fact)."""
-    dep = []
-    for name, (fam, m) in ns["COMPARATORS"].items():
-        x = ns["rerun_rows"](fam, m)
-        fn = lambda r, fam=fam, m=m: ns["estimates"](fam, m, r)  # noqa: E731
-        if name == "SCOPE":
-            for e, g in x.groupby("eps"):
-                dep += ns["run_method"]("primary", f"SCOPE eps{float(e):g}", fam, m, g, "pred", fn)
-        else:
-            dep += ns["run_method"]("primary", name, fam, m, x, "pred", fn)
+    dep = [r for x in _fork(ns, _baseline, list(ns["COMPARATORS"])) for r in x]
     dep = finish(pd.DataFrame(dep))
     best = []
     for _, g in dep[dep.method.str.startswith("SCOPE eps")].groupby(["variant", "setting", "budget"]):
@@ -100,7 +120,8 @@ def ours(ns: Dict, name: str, rows: pd.DataFrame, est: Callable, margin: Dict[st
 def verdicts(ns: Dict, a: pd.DataFrame, base: pd.DataFrame, budgets=("0.1", "0.05"), sub=None) -> pd.DataFrame:
     """deploy_cost_v2.compare for one AgentQO variant against every comparator. sub: filter on (setting, seed, d, c) rows."""
     ns["dep"] = pd.concat([a.assign(method="AgentQO"), base], ignore_index=True)
-    return pd.DataFrame([ns["compare"]("primary", b, m, sub) for b in budgets for m in base.method.unique()])
+    _NS["sub"] = sub
+    return pd.DataFrame(_fork(ns, _compare, [(b, m) for b in budgets for m in base.method.unique()]))
 
 
 def rates(dep: pd.DataFrame, TR: Dict) -> pd.DataFrame:
