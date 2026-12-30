@@ -3,6 +3,21 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
+## Session 2026-12-29 (Dr. Liu's review): Steps 1-2 done, nothing running, waiting for the PI
+- Node c06-14 (cc@129.114.109.73, lease AgentQO-Paper, ends 2027-01-05 16:27 CT) is set up. Data 145,905 files (12.10 GB), sha256 verified.
+  Equivalence with the registered outputs: 39 of 39 files identical. Fairness log 214-217.
+- Facts F1-F11 with file and line: results/v2/review/FACTS_LIU_20261229.md. No experiment E1-E7 was run.
+- For the PI, places where the Dec 18c draft and the code or data differ (nothing changed yet):
+  1. latsim replays each plan's own recorded token counts from the exhaustive runs; the draft says it needs no run of the plan.
+  2. "Frozen before any full plan was timed" is not true: P5 whole-plan runs are in latsim's fit; 30 of the 938 pairs were timed in P5.
+  3. tau = 0.0134 was measured as a relative change of hypervolume; it is used as 1.34 accuracy points.
+  4. AgentQO's frozen search (Table 1) has no latency and no placement; the draft's method section says it has both.
+  5. A2 ("10 of 10") compares selections that both know every plan's exhaustive accuracy; it is not AgentQO's budgeted search.
+  6. The 3-6% interference error uses the held-out cells' own measured overlap; latsim applies another form of the formula.
+  7. Table 3's analytic model gets a plan's own tokens for 248 of the 938 pairs only, not "latsim's inputs".
+  8. math_tiers "separate" latency is a prediction for three GPUs, never timed; S4 uses it as truth.
+  9. only_verifier is 3 points below all-large, so it is not the choice under "within 1.34 points of all-large".
+
 ## Running now (updated 2026-12-19 CT, GPU count correction added)
 - Review fixes (PI decision 2026-12-19) DONE on the node, fairness log 177-182; report results/v2/review/REVIEW_20261219.md:
   1. W1: the joint front differs from the separate-GPU front in 6 of 6 settings (separate-only keeps 73-89% of the joint

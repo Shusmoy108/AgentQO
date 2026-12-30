@@ -1,0 +1,119 @@
+F1 base setting placement plans problems same64 calls same_completion same_prompt total_completion_diff% model_mismatch missing
+X1 math_q15_7 separate 64 64 True 49152 0.724 0.758 -0.19 0 0
+X1 math_q15_7 shared 64 64 True 49152 0.708 0.736 -0.57 0 0
+X1b math_q15_7 separate_k1 4 32 False 768 0.698 0.773 -1.14 0 0
+X1b math_q15_7 separate_k32 16 64 True 12288 0.707 0.748 0.11 0 0
+X1b math_q15_7 separate_k4 16 64 True 12288 0.705 0.745 -0.6 0 0
+X1b math_q15_7 separate_k8 16 64 True 12288 0.708 0.746 -1.06 0 0
+X1b math_q15_7 shared_k1 4 32 False 768 0.699 0.764 -0.23 0 0
+X1b math_q15_7 shared_k32 16 64 True 12288 0.712 0.756 -0.66 0 0
+X1b math_q15_7 shared_k4 16 64 True 12288 0.699 0.741 -0.76 0 0
+X1b math_q15_7 shared_k8 16 64 True 12288 0.703 0.743 -1.34 0 0
+X1b math_q15_7 shared_mps_k32 16 64 True 12288 0.711 0.754 -0.58 0 0
+X1b math_q15_7 shared_mps_k4 16 64 True 12288 0.703 0.744 -0.58 0 0
+X1b math_q15_7 shared_mps_k8 16 64 True 12288 0.704 0.746 -0.92 0 0
+X1 hotpot_q15_7 separate 32 64 True 20480 0.798 0.817 -0.26 0 0
+X1 hotpot_q15_7 shared 32 64 True 20480 0.803 0.823 -0.25 0 0
+X1b hotpot_q15_7 separate_k32 11 64 True 7040 0.786 0.811 -0.1 0 0
+X1b hotpot_q15_7 separate_k4 11 64 True 7040 0.776 0.799 -0.43 0 0
+X1b hotpot_q15_7 separate_k8 11 64 True 7040 0.788 0.81 0.01 0 0
+X1b hotpot_q15_7 shared_k32 11 64 True 7040 0.798 0.819 0.14 0 0
+X1b hotpot_q15_7 shared_k4 11 64 True 7040 0.778 0.801 -0.53 0 0
+X1b hotpot_q15_7 shared_k8 11 64 True 7040 0.793 0.815 -0.28 0 0
+X1 hotpot_iso_q15_7 separate 32 64 True 20480 0.787 0.782 -1.1 0 0
+X1 hotpot_iso_q15_7 shared 32 64 True 20480 0.795 0.795 -0.83 0 0
+X1 math_tiers shared 114 64 True 87552 0.695 0.746 -0.12 0 0
+X1 complex_q15_7 shared 184 64 True 235520 0.648 0.543 1.16 0 0
+X1 math_q3_14 separate 64 64 True 49152 0.659 0.719 0.27 0 0
+X1_vmB math_q3_14 shared 64 64 True 49152 0.664 0.72 0.62 0 0
+X1 math_granite separate 64 64 True 49152 0.545 0.597 0.94 0 0
+X1_vmB math_granite shared 64 64 True 49152 0.549 0.601 0.98 0 0
+X1b math_granite separate_k32 16 64 True 12288 0.55 0.601 1.2 0 0
+X1b math_granite separate_k4 16 64 True 12288 0.549 0.594 1.06 0 0
+X1b math_granite separate_k8 16 64 True 12288 0.539 0.591 1.65 0 0
+X1b_vmB math_granite shared_k32 16 64 True 12288 0.563 0.614 0.94 0 0
+X1b_vmB math_granite shared_k4 16 64 True 12288 0.544 0.594 0.05 0 0
+X1b_vmB math_granite shared_k8 16 64 True 12288 0.564 0.617 0.81 0 0
+X1 math_phi separate 64 64 True 49152 0.278 0.389 0.2 0 0
+X1_vmB math_phi shared 64 64 True 49152 0.283 0.39 0.67 0 0
+X1b math_phi separate_k32 16 64 True 12288 0.272 0.39 1.83 0 0
+X1b math_phi separate_k4 16 64 True 12288 0.268 0.386 1.94 0 0
+X1b math_phi separate_k8 16 64 True 12288 0.272 0.388 2.15 0 0
+X1b_vmB math_phi shared_k32 16 64 True 12288 0.272 0.389 2.14 0 0
+X1b_vmB math_phi shared_k4 16 64 True 12288 0.271 0.388 1.48 0 0
+X1b_vmB math_phi shared_k8 16 64 True 12288 0.273 0.389 2.22 0 0
+X1 pairs 938 | also timed in P5 at K=16: 30 {'hotpot_q15_7': 4, 'math_granite': 4, 'math_phi': 4, 'math_q15_7': 14, 'math_q3_14': 4} | separate 15 shared 15
+F6 evaluations 1280 repeated cells 0
+plan                          
+1               all_small   64
+2            only_planner   64
+3             only_step_1   64
+4             only_step_2   64
+5             only_step_3   64
+6         only_aggregator   64
+7           only_verifier   64
+8     aggregator+verifier   64
+9        planner+verifier   64
+10     planner+aggregator   64
+11              all_small   96
+12            only_step_2   96
+13        only_aggregator   96
+14      step_2+aggregator  160
+15          only_verifier   96
+16        step_2+verifier   96
+registered row equals rerun row: True | aggregator+verifier;all_small;only_aggregator;only_step_2;only_verifier;step_2+aggregator
+F7 math_q15_7: HV 0.67958 -> 0.67507 (-0.664%); accuracy change per plan, points: mean abs 1.199, SD 1.535, max abs 3.750; 64 plans
+F7 hotpot_q15_7: HV 0.42347 -> 0.41781 (-1.337%); accuracy change per plan, points: mean abs 0.828, SD 1.104, max abs 3.250; 32 plans
+F10 runs over budget: 0
+all_large           False  True 
+budget stop                     
+0.01   B exhausted     12      7
+       R = 0            0     12
+       S empty          0     60
+       all dropped      0      5
+       early stop      10      0
+       rounds          15     39
+0.05   B exhausted     39     11
+       S empty          0     50
+       all dropped      0     15
+       early stop      13      0
+       rounds          25     27
+0.10   B exhausted     63     22
+       S empty          0     60
+       all dropped      0     11
+       early stop      15      0
+       rounds           5      4
+0.30   B exhausted     77     28
+       S empty          0     46
+       all dropped      0     10
+       early stop      19      0
+                 sum  size
+budget arm                
+0.01   AQ-full    54   180
+       AQ-split  123   160
+0.05   AQ-full    59   180
+       AQ-split  103   180
+0.10   AQ-full    67   180
+       AQ-split   97   180
+0.30   AQ-full    58   180
+       AQ-split   84   180
+F11 64 plans
+                                              acc       usd  front  separate    shared
+plan                                                                                  
+all_small                                  0.4900  0.000330   True  2.560542  2.523444
+only_step_2                                0.5000  0.001034   True  2.481262  5.540265
+only_planner                               0.5100  0.001176   True  2.637284  6.594183
+only_aggregator                            0.6250  0.001301   True  3.016516  7.985995
+step_2+aggregator                          0.6500  0.001916   True  2.931716  6.896940
+only_verifier                              0.7900  0.002412   True  3.487179  7.621311
+step_2+verifier                            0.8225  0.003118   True  3.632900  7.557482
+planner+step_1+step_3+aggregator+verifier  0.8300  0.005199   True  4.746438  7.993083
+all_large                                  0.8200  0.005712  False  5.085339  4.986576
+<= 4 s separate: 44: step_1+step_3 2.011, only_step_1 2.101, step_1+step_2 2.309, planner+step_3 2.375, planner+step_2+step_3 2.399, planner+step_2 2.426, only_step_3 2.445, only_step_2 2.481, step_2+step_3 2.542, all_small 2.561, planner+step_1 2.623, only_planner 2.637, planner+step_1+step_3 2.666, step_1+step_2+step_3 2.673, planner+step_1+step_2 2.693, step_1+step_2+aggregator 2.893, step_2+aggregator 2.932, only_aggregator 3.017, step_1+step_2+step_3+aggregator 3.065, step_3+aggregator 3.111, step_2+step_3+aggregator 3.115, planner+step_1+step_2+step_3 3.179, step_1+verifier 3.218, step_1+aggregator 3.266, step_1+step_3+aggregator 3.330, planner+step_1+aggregator 3.346, planner+step_2+step_3+aggregator 3.348, step_1+step_3+verifier 3.351, planner+step_1+step_3+aggregator 3.442, planner+step_1+step_2+step_3+aggregator 3.481, planner+step_3+verifier 3.483, only_verifier 3.487, planner+step_2+aggregator 3.524, step_3+verifier 3.541, planner+step_1+step_2+aggregator 3.606, step_2+verifier 3.633, step_2+step_3+verifier 3.674, planner+step_2+step_3+verifier 3.759, step_1+step_2+verifier 3.763, planner+step_2+verifier 3.808, planner+step_1+verifier 3.819, planner+verifier 3.880, planner+step_3+aggregator 3.894, planner+step_1+step_2+verifier 3.913
+<= 4 s shared: 1: all_small 2.523
+<= 5 s separate: 62: step_1+step_3 2.011, only_step_1 2.101, step_1+step_2 2.309, planner+step_3 2.375, planner+step_2+step_3 2.399, planner+step_2 2.426, only_step_3 2.445, only_step_2 2.481, step_2+step_3 2.542, all_small 2.561, planner+step_1 2.623, only_planner 2.637, planner+step_1+step_3 2.666, step_1+step_2+step_3 2.673, planner+step_1+step_2 2.693, step_1+step_2+aggregator 2.893, step_2+aggregator 2.932, only_aggregator 3.017, step_1+step_2+step_3+aggregator 3.065, step_3+aggregator 3.111, step_2+step_3+aggregator 3.115, planner+step_1+step_2+step_3 3.179, step_1+verifier 3.218, step_1+aggregator 3.266, step_1+step_3+aggregator 3.330, planner+step_1+aggregator 3.346, planner+step_2+step_3+aggregator 3.348, step_1+step_3+verifier 3.351, planner+step_1+step_3+aggregator 3.442, planner+step_1+step_2+step_3+aggregator 3.481, planner+step_3+verifier 3.483, only_verifier 3.487, planner+step_2+aggregator 3.524, step_3+verifier 3.541, planner+step_1+step_2+aggregator 3.606, step_2+verifier 3.633, step_2+step_3+verifier 3.674, planner+step_2+step_3+verifier 3.759, step_1+step_2+verifier 3.763, planner+step_2+verifier 3.808, planner+step_1+verifier 3.819, planner+verifier 3.880, planner+step_3+aggregator 3.894, planner+step_1+step_2+verifier 3.913, planner+aggregator 4.023, step_1+step_2+step_3+verifier 4.077, step_3+aggregator+verifier 4.162, planner+step_1+step_3+verifier 4.265, planner+step_2+aggregator+verifier 4.309, step_2+step_3+aggregator+verifier 4.382, step_1+step_3+aggregator+verifier 4.397, planner+step_1+step_2+aggregator+verifier 4.397, step_1+step_2+aggregator+verifier 4.401, step_1+step_2+step_3+aggregator+verifier 4.424, aggregator+verifier 4.426, step_2+aggregator+verifier 4.444, step_1+aggregator+verifier 4.501, planner+step_1+step_2+step_3+verifier 4.554, planner+step_2+step_3+aggregator+verifier 4.634, planner+step_1+step_3+aggregator+verifier 4.746, planner+step_1+aggregator+verifier 4.751, planner+aggregator+verifier 4.970
+<= 5 s shared: 3: all_small 2.523, step_1+step_2 4.920, all_large 4.987
+<= 6 s separate: 64: step_1+step_3 2.011, only_step_1 2.101, step_1+step_2 2.309, planner+step_3 2.375, planner+step_2+step_3 2.399, planner+step_2 2.426, only_step_3 2.445, only_step_2 2.481, step_2+step_3 2.542, all_small 2.561, planner+step_1 2.623, only_planner 2.637, planner+step_1+step_3 2.666, step_1+step_2+step_3 2.673, planner+step_1+step_2 2.693, step_1+step_2+aggregator 2.893, step_2+aggregator 2.932, only_aggregator 3.017, step_1+step_2+step_3+aggregator 3.065, step_3+aggregator 3.111, step_2+step_3+aggregator 3.115, planner+step_1+step_2+step_3 3.179, step_1+verifier 3.218, step_1+aggregator 3.266, step_1+step_3+aggregator 3.330, planner+step_1+aggregator 3.346, planner+step_2+step_3+aggregator 3.348, step_1+step_3+verifier 3.351, planner+step_1+step_3+aggregator 3.442, planner+step_1+step_2+step_3+aggregator 3.481, planner+step_3+verifier 3.483, only_verifier 3.487, planner+step_2+aggregator 3.524, step_3+verifier 3.541, planner+step_1+step_2+aggregator 3.606, step_2+verifier 3.633, step_2+step_3+verifier 3.674, planner+step_2+step_3+verifier 3.759, step_1+step_2+verifier 3.763, planner+step_2+verifier 3.808, planner+step_1+verifier 3.819, planner+verifier 3.880, planner+step_3+aggregator 3.894, planner+step_1+step_2+verifier 3.913, planner+aggregator 4.023, step_1+step_2+step_3+verifier 4.077, step_3+aggregator+verifier 4.162, planner+step_1+step_3+verifier 4.265, planner+step_2+aggregator+verifier 4.309, step_2+step_3+aggregator+verifier 4.382, step_1+step_3+aggregator+verifier 4.397, planner+step_1+step_2+aggregator+verifier 4.397, step_1+step_2+aggregator+verifier 4.401, step_1+step_2+step_3+aggregator+verifier 4.424, aggregator+verifier 4.426, step_2+aggregator+verifier 4.444, step_1+aggregator+verifier 4.501, planner+step_1+step_2+step_3+verifier 4.554, planner+step_2+step_3+aggregator+verifier 4.634, planner+step_1+step_3+aggregator+verifier 4.746, planner+step_1+aggregator+verifier 4.751, planner+aggregator+verifier 4.970, all_large 5.085, planner+step_3+aggregator+verifier 5.231
+<= 6 s shared: 14: all_small 2.523, step_1+step_2 4.920, all_large 4.987, only_step_1 5.052, step_1+step_2+step_3 5.233, step_1+step_3 5.443, only_step_2 5.540, planner+step_2+step_3 5.624, planner+step_3 5.763, planner+step_2 5.769, only_step_3 5.810, step_1+step_2+aggregator 5.815, planner+step_1+step_2+step_3 5.928, planner+step_1+step_3 5.980
+<= 7 s separate: 64: step_1+step_3 2.011, only_step_1 2.101, step_1+step_2 2.309, planner+step_3 2.375, planner+step_2+step_3 2.399, planner+step_2 2.426, only_step_3 2.445, only_step_2 2.481, step_2+step_3 2.542, all_small 2.561, planner+step_1 2.623, only_planner 2.637, planner+step_1+step_3 2.666, step_1+step_2+step_3 2.673, planner+step_1+step_2 2.693, step_1+step_2+aggregator 2.893, step_2+aggregator 2.932, only_aggregator 3.017, step_1+step_2+step_3+aggregator 3.065, step_3+aggregator 3.111, step_2+step_3+aggregator 3.115, planner+step_1+step_2+step_3 3.179, step_1+verifier 3.218, step_1+aggregator 3.266, step_1+step_3+aggregator 3.330, planner+step_1+aggregator 3.346, planner+step_2+step_3+aggregator 3.348, step_1+step_3+verifier 3.351, planner+step_1+step_3+aggregator 3.442, planner+step_1+step_2+step_3+aggregator 3.481, planner+step_3+verifier 3.483, only_verifier 3.487, planner+step_2+aggregator 3.524, step_3+verifier 3.541, planner+step_1+step_2+aggregator 3.606, step_2+verifier 3.633, step_2+step_3+verifier 3.674, planner+step_2+step_3+verifier 3.759, step_1+step_2+verifier 3.763, planner+step_2+verifier 3.808, planner+step_1+verifier 3.819, planner+verifier 3.880, planner+step_3+aggregator 3.894, planner+step_1+step_2+verifier 3.913, planner+aggregator 4.023, step_1+step_2+step_3+verifier 4.077, step_3+aggregator+verifier 4.162, planner+step_1+step_3+verifier 4.265, planner+step_2+aggregator+verifier 4.309, step_2+step_3+aggregator+verifier 4.382, step_1+step_3+aggregator+verifier 4.397, planner+step_1+step_2+aggregator+verifier 4.397, step_1+step_2+aggregator+verifier 4.401, step_1+step_2+step_3+aggregator+verifier 4.424, aggregator+verifier 4.426, step_2+aggregator+verifier 4.444, step_1+aggregator+verifier 4.501, planner+step_1+step_2+step_3+verifier 4.554, planner+step_2+step_3+aggregator+verifier 4.634, planner+step_1+step_3+aggregator+verifier 4.746, planner+step_1+aggregator+verifier 4.751, planner+aggregator+verifier 4.970, all_large 5.085, planner+step_3+aggregator+verifier 5.231
+<= 7 s shared: 33: all_small 2.523, step_1+step_2 4.920, all_large 4.987, only_step_1 5.052, step_1+step_2+step_3 5.233, step_1+step_3 5.443, only_step_2 5.540, planner+step_2+step_3 5.624, planner+step_3 5.763, planner+step_2 5.769, only_step_3 5.810, step_1+step_2+aggregator 5.815, planner+step_1+step_2+step_3 5.928, planner+step_1+step_3 5.980, planner+step_1 6.026, planner+step_1+step_2 6.060, step_2+step_3 6.077, planner+step_1+step_2+step_3+verifier 6.313, step_1+step_2+verifier 6.538, planner+step_1+step_2+aggregator+verifier 6.594, only_planner 6.594, planner+step_1+step_2+aggregator 6.611, planner+step_1+step_2+verifier 6.735, step_1+step_3+verifier 6.753, step_1+aggregator 6.757, planner+step_3+verifier 6.800, planner+step_1+aggregator 6.830, step_1+step_3+aggregator 6.831, planner+step_2+step_3+aggregator 6.872, step_2+aggregator 6.897, step_1+step_2+step_3+verifier 6.900, planner+step_1+verifier 6.984, planner+step_2+step_3+verifier 6.997
