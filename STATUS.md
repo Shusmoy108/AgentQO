@@ -3,6 +3,12 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
+## L5 for Dr. Liu's review (prereg-liu-L5-v1), 2026-12-29: DONE, nothing running, waiting for the PI
+- Report: results/v2/liu3/L5_20261229.md. Fairness log 229-231. The lease and instance were left in place.
+- L5 HOLDS against 12 of 12 comparators on three-objective hypervolume at 10% (also at 5%, reported).
+- For the PI: the lead over APE-k 3obj is small (+0.016) and does not survive resampling the settings or leaving out hotpot_q15_7.
+  It is a coverage result for AQ-L, not for frozen AgentQO, and not a deployment result.
+
 ## Round 2 for Dr. Liu's review (prereg-liu2-v1), 2026-12-29: DONE, nothing running, waiting for the PI
 - Report: results/v2/liu2/LIU2_20261229.md. Fairness log 224-228. The lease and instance were left in place.
 - L4 HOLDS (latsim-C 58.1% within 10%, latsim-B 47.6%). DEP4 holds against 2 of 9: no overall claim; AQ-R is worse than AQ-U.
