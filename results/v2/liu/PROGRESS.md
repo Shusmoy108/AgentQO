@@ -12,3 +12,4 @@
 - 2026-12-29: E5 rerun after a logged pair-order error (fairness log 221), first output in superseded/E5_first.
 - 2026-12-29: E3-E7 pushed (3435009f3).
 - 2026-12-29: D1-D5 done on the node, copied back and verified; D2's safe-mode row equals the paper (5.05 [4.24, 5.90]).
+- 2026-12-29: D1-D5 pushed (331fab3cd). Final report LIU_20261229.md, provenance rows 40-47, sync and backup lists, STATUS, fairness log 223; 71 of 71 output files verified by sha256.

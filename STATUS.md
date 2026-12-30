@@ -3,7 +3,13 @@
 Branch baselines-icml. Prompt B is running on the node since 09:53 CST (15:53 UTC), commit a5d7ed6. PI decisions A, B, C
 and the run configuration are logged in fairness log 93-96 (before launch). Commands: CHAMELEON_RUNBOOK.md.
 
-## Session 2026-12-29 (Dr. Liu's review): Steps 1-2 done, nothing running, waiting for the PI
+## Experiments for Dr. Liu's review (prereg-liu-v1), 2026-12-29: DONE, nothing running, waiting for the PI
+- Report: results/v2/liu/LIU_20261229.md. Fairness log 218-223. Node c06-14 is idle; the lease and instance were left in place.
+- L1 HOLDS, L2 HOLDS, L3 HOLDS. DEP3 holds against 3 of 9: no overall claim. E4: 2 of 9 settings pass at 3 points.
+- For the PI: 12 changes the paper needs are listed in the report with their source files. The largest: the paper's 71% uses each
+  plan's own token counts (48% with budget-available ones), and SCOPE deploys about 5% cheaper than AQ-U and is always feasible.
+
+## Session 2026-12-29 (Dr. Liu's review): Steps 1-2 done, facts reported
 - Node c06-14 (cc@129.114.109.73, lease AgentQO-Paper, ends 2027-01-05 16:27 CT) is set up. Data 145,905 files (12.10 GB), sha256 verified.
   Equivalence with the registered outputs: 39 of 39 files identical. Fairness log 214-217.
 - Facts F1-F11 with file and line: results/v2/review/FACTS_LIU_20261229.md. No experiment E1-E7 was run.
