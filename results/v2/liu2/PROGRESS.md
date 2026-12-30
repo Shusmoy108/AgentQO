@@ -5,3 +5,5 @@
 - 2026-12-29: registration committed and tagged prereg-liu2-v1 with PRE_TAG.md and fairness log 224; the pushed hash is the tag's commit.
 - 2026-12-29: registration and tag pushed (aeeeda7bb).
 - 2026-12-29: R1 done at aeeeda7bb, copied back and verified: L4 HOLDS (+10.6 points [+7.5, +13.8]).
+- 2026-12-29: R1 pushed (3eef2f926).
+- 2026-12-29: R2 done at aeeeda7bb, copied back and verified: DEP4 holds against 2 of 9 comparators, no overall claim; AQ-R is worse than AQ-U.
