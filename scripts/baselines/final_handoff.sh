@@ -9,7 +9,8 @@ echo "$(date '+%F %T') waited for $1; last backup: $(tail -1 third_party/.work/t
 bash scripts/baselines/sync_replace.sh || { echo "STOP: replace sync failed"; exit 1; }
 # node-only files: every node file outside code environments with no Mac copy (and no node_logs/ counterpart)
 T=third_party/.work/transfer/coverage_list_$(date +%Y%m%dT%H%M%S); mkdir -p "$T"
-ssh -4 -i ~/.ssh/agentqo-user.pem -n cc@129.114.109.226 'cd AgentQO && find . \( -path ./.git -o -path ./.provhome -o -path ./third_party/.venvs -o -path ./third_party/.work/prov -o -path ./third_party/.work/aq680_wt -o -path ./third_party/.work/s4b_wt -o -path ./third_party/AgentCAP -o -path ./third_party/Atlas -o -path ./third_party/LLMSELECTOR -o -path ./third_party/MALBO -o -path ./third_party/SCOPE -o -path ./third_party/SCOPE_osf -o -path ./third_party/agentopt -o -path ./third_party/palimpzest -o -name __pycache__ -o -name .pytest_cache \) -prune -o -type f -printf "%P\n"' \
+# old node: cc@129.114.109.226 (lease ended Dec 21)
+ssh -4 -i ~/.ssh/agentqo-user.pem -n cc@129.114.109.73 'cd AgentQO && find . \( -path ./.git -o -path ./.provhome -o -path ./third_party/.venvs -o -path ./third_party/.work/prov -o -path ./third_party/.work/aq680_wt -o -path ./third_party/.work/s4b_wt -o -path ./third_party/AgentCAP -o -path ./third_party/Atlas -o -path ./third_party/LLMSELECTOR -o -path ./third_party/MALBO -o -path ./third_party/SCOPE -o -path ./third_party/SCOPE_osf -o -path ./third_party/agentopt -o -path ./third_party/palimpzest -o -name __pycache__ -o -name .pytest_cache \) -prune -o -type f -printf "%P\n"' \
   | grep -vE '^third_party/\.repro_node/scope(_cfg)?/[^/]+/(s46/)?x/' | sort > "$T/node_files.txt" || { echo "STOP: node listing failed"; exit 1; }
 while IFS= read -r p; do
   [ -e "$p" ] || [ -e "third_party/.work/node_logs/${p#third_party/.work/}" ] || echo "$p"

@@ -1,6 +1,7 @@
 # Chameleon runbook (prepared 2026-12-12; Prompt B launched after the PI's "go", fairness log 93-96)
 
-Node: CHI@TACC compute_cascadelake_r (PI: node c06-19; the OS hostname is `agentqo-test`), lease ends 2026-12-21 17:43 CT (23:43 UTC; extended 2026-12-17, fairness log 145; was 2026-12-19 00:43 CT).
+Node (since 2026-12-29): lease AgentQO-Paper, CHI@TACC compute_cascadelake_r, node c06-14 (OS hostname `agentqo`), lease ends
+2027-01-05 22:27 UTC (Jan 5 16:27 CT). <!-- old node: c06-19, hostname agentqo-test, lease ended 2026-12-21 17:43 CT -->
 2 x Intel Xeon Gold 6240R @ 2.40GHz (48 cores, 96 threads), 187 GiB RAM, no swap, 398 GB free disk, Ubuntu 22.04.5,
 kernel 5.15.0-204. Access: `ssh -4 -i ~/.ssh/agentqo-user.pem cc@129.114.109.73`. <!-- old node: cc@129.114.109.226 (lease ended Dec 21) --> Code: public HTTPS clone of
 baselines-icml at the commit in STATUS.md; no credentials on the node; only the Mac commits and pushes.
